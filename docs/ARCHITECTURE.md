@@ -1,0 +1,78 @@
+# Architecture
+
+## Stack
+- Frontend: React 18 + Vite + Tailwind + React Router + TanStack Query. No UI kit; components follow `DESIGN_SYSTEM.md`.
+- Backend: Django 5 + Django REST Framework, SimpleJWT, django-filter, Pillow.
+- DB: PostgreSQL 15+. Specs and spec templates are JSONB.
+- Jobs: a management command run daily by cron (membership expiry, Trust Score refresh, recommender rebuild). No Celery needed.
+- Payments: Khalti (ePayment v2 sandbox) and eSewa (v2 sandbox), COD.
+- Tests: pytest-django; Vitest for React utilities.
+
+## Repository layout
+```
+sbmvs/
+  backend/
+    config/                settings, urls, wsgi
+    apps/
+      accounts/            User (role field), JWT, profile, addresses
+      vendors/             Vendor, applications, approval, VendorPlan, VendorSubscription (optional)
+      catalog/             Category, SpecTemplate, Product, ProductGroup, Variant, Image
+      orders/              Cart, CartItem, Order, OrderItem, status machine, Coupon
+      payments/            Khalti, eSewa, COD adapters, callbacks
+      membership/          PlusPlan, PlusMembership, trial, expiry job
+      reviews/             Review, rating aggregates
+      search/              ALGORITHM 3
+      trust/               ALGORITHM 2
+      recommend/           ALGORITHM 1
+      compare/             ALGORITHM 4 (matching, best pick, alternatives)
+      classify/            ALGORITHM 5
+      evaluation/          stores and runs the measurements for the report
+    seed/                  management command `seed_demo`
+  frontend/
+    src/
+      styles/tokens.css    copy from design/tokens.css
+      components/          Header, Footer, ProductCard, TrustBadge, ...
+      pages/               one folder per screen code (C1..C11, V1..V6, A1..A5)
+      lib/api.js
+  design/                  prototype, screenshots
+  docs/
+```
+
+## Data model (main tables)
+- `User(id, email, phone, password, role[admin|vendor|customer], name, is_active)`
+- `Address(user, label, province, district, municipality, ward, landmark, is_default)`
+- `Vendor(user, shop_name, slug, about, pan_no, logo, status[pending|active|rejected|suspended], approved_at, reject_reason)`
+- `VendorPlan(name, period[month|year], price, listing_limit, active)` and `VendorSubscription(vendor, plan, starts_at, ends_at, status)` (optional)
+- `Category(parent, name, slug)`; `SpecTemplate(category, fields JSONB)` where fields = list of `{key,label,type[text|number|variant],required,match_weight,use_in_compare,unit}`
+- `Product(vendor, category, title, slug, description, price, mrp, stock, specs JSONB, group FK null, status[draft|active|flagged], created_at)`
+- `ProductGroup(id, canonical_title, category)`; products in a group are the same item sold by different vendors. `Variant` rows (colour, size) hang off a product.
+- `ProductImage(product, image, sort)`
+- `Review(product, user, order_item, rating 1..5, text, created_at)`
+- `Cart(user)`, `CartItem(cart, product, qty)`
+- `Order(number SB-xxxxx, user, address snapshot, subtotal, delivery_fee, discount, total, payment_method, payment_status, is_plus, status, created_at)`; `OrderItem(order, product, vendor, qty, unit_price)`. One checkout can create one Order per vendor, grouped by `checkout_id`.
+- `Coupon(code, kind[percent|flat], value, plus_only, valid_from, valid_to, active)`
+- `PlusPlan(name, period, price, trial_days)`; `PlusMembership(user, plan, status[trial|active|expired|cancelled], trial_ends_at, current_period_end)`
+- `Interaction(user, product, kind[view|cart|order|rating], value, ts)` for the recommender
+- `VendorTrust(vendor, score, components JSONB, computed_at)`
+- `MatchCandidate(product_a, product_b, score, breakdown JSONB, status[auto|borderline|confirmed|rejected])`
+- `ClassifierFlag(product, reason[category|price], detail, status[open|dismissed|actioned])`
+- `EvalRun(algorithm, metrics JSONB, params JSONB, ran_at)`
+
+## REST API (prefix /api, JSON, JWT bearer)
+Auth: `POST auth/register/`, `POST auth/login/`, `POST auth/refresh/`, `GET/PATCH me/`, `GET/POST me/addresses/`
+Catalog: `GET home/`, `GET categories/`, `GET categories/:id/spec-template/`, `GET products/?category=&q=&min_price=&max_price=&min_trust=&delivery=&sort=`, `GET products/:slug/`, `GET products/:slug/reviews/`, `POST products/:slug/reviews/`, `GET vendors/:slug/`
+Search: `GET search/?q=&category=&min_trust=&sort=` returns `{corrected_query, results}`
+Recommend: `GET recommendations/?for=home|product&product=:slug`
+Compare: `GET products/:slug/compare/?budget=&min_ram=&rank=cheapest|balanced|trusted` returns offers with labels, reasons, alternatives; `GET products/match/?title=&category=&specs=` (used when a vendor adds a product)
+Classify: `POST classify/` with `{title, description, price}` returns `{category, confidence, price_ok, range}`
+Cart/Orders: `GET/POST/PATCH/DELETE cart/`, `POST checkout/`, `GET orders/`, `GET orders/:number/`, `POST orders/:number/cancel/`
+Payments: `POST payments/khalti/initiate/`, `GET payments/khalti/callback/`, `POST payments/esewa/initiate/`, `GET payments/esewa/callback/`
+Plus: `GET plus/plans/`, `POST plus/start-trial/`, `POST plus/subscribe/`, `POST plus/cancel/`, `GET plus/me/`
+Vendor: `POST vendors/apply/`, `GET vendor/summary/`, `GET/POST vendor/products/`, `PATCH vendor/products/:id/`, `GET vendor/orders/?status=`, `PATCH vendor/orders/:id/status/`, `GET vendor/trust-score/`, `GET vendor-plans/`
+Admin: `GET admin/summary/`, `GET admin/vendors/?status=`, `POST admin/vendors/:id/approve|reject/`, `GET admin/matches/?status=borderline`, `POST admin/matches/:id/confirm|split/`, `GET/PATCH admin/plus-plans/`, `GET/PATCH admin/vendor-plans/`, `GET/POST admin/coupons/`, `GET/PUT admin/categories/:id/spec-template/`, `GET admin/algorithm-results/`, `POST admin/algorithm-results/run/`, `GET admin/flags/`
+
+## Permissions
+DRF permission classes `IsAdmin`, `IsVendor`, `IsCustomer`; vendors only see own products and orders; order status changes validated by a small state machine (`Placed->Packed->Shipped->Delivered`, `Placed->Cancelled`).
+
+## Seed data
+`python manage.py seed_demo` creates ~8 categories with spec templates, ~40 vendors, ~600 products (phones with varied sellers so comparison is meaningful), ~300 users, ~5,000 interactions, ~1,500 reviews, some borderline matches and flagged products. Needed for honest evaluation numbers.

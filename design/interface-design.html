@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SBMVS interface design</title>
+<meta name="claude:search" content="Complete interface design and wireframes for a Nepali multi-vendor online marketplace: 22 screens for customers, vendors and admins, viewable in wireframe or finished design mode. Each screen lists its route, components, API calls and algorithm. A design handoff page with sample data.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Manrope:wght@400;500;600;700;800&family=Noto+Sans+Devanagari:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Plan: editorial marketplace. One ivory world, forest for dark sections, terracotta only for actions and one-word emphasis.
+   Layout idea: every section uses a different composition (offset hero, mosaic, staggered rail, ruled rows, ranked list, split, strip). */
+:root{
+  --forest:#20251F; --moss:#2E382F; --ivory:#F4F1E9; --terra:#AE563C; --terra-lt:#E59B80;
+  --sand:#B6A58A; --sand-lt:#E6DFCE; --white:#fff; --line:#D8D1C0; --mute:#656759;
+  --serif:"Instrument Serif","Times New Roman",Georgia,serif;
+  --sans:Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --np:"Noto Sans Devanagari",Manrope,sans-serif;
+  color-scheme:light;
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--ivory);color:var(--forest);font:16px/1.55 var(--sans);-webkit-font-smoothing:antialiased}
+a{color:inherit;text-decoration:none}
+button{font:inherit;color:inherit;cursor:pointer}
+.wrap{max-width:1360px;margin:0 auto;padding:0 clamp(16px,3.2vw,48px)}
+:focus-visible{outline:2px solid var(--terra);outline-offset:3px}
+svg.i{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.eyebrow{font:700 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.eyebrow b{color:var(--terra);font-weight:700;margin-right:10px}
+.btn{display:inline-flex;align-items:center;gap:10px;font:700 15px/1 var(--sans);padding:17px 26px;border:1.5px solid var(--forest);border-radius:2px;transition:background .25s,color .25s,border-color .25s,transform .25s}
+.btn.solid{background:var(--terra);border-color:var(--terra);color:#fff}
+.btn.solid:hover{background:var(--forest);border-color:var(--forest)}
+.btn.ghost:hover{background:var(--forest);color:var(--ivory)}
+.btn .i{transition:transform .25s}
+.btn:hover .i{transform:translate(3px,-3px)}
+.link{font-weight:700;font-size:15px;display:inline-flex;gap:8px;align-items:center;border-bottom:1.5px solid currentColor;padding-bottom:3px}
+.link .i{width:16px;height:16px;transition:transform .25s}
+.link:hover .i{transform:translate(3px,-3px)}
+/* photo slot: wall and surface planes with fine grain. Real photographs replace it by adding an <img>. */
+.ph{position:relative;overflow:hidden;background:linear-gradient(var(--a) 0 64%,var(--b) 64% 100%)}
+.ph::after{content:"";position:absolute;inset:0;opacity:.22;mix-blend-mode:multiply;pointer-events:none;background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .3 0 0 0 0 .27 0 0 0 0 .2 0 0 0 .9 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E")}
+.ph>img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;z-index:1}
+.ph[data-shot]::before{content:attr(data-shot);position:absolute;z-index:2;left:12px;top:11px;right:12px;font:600 11px/1.35 var(--sans);letter-spacing:.05em;color:rgba(32,37,31,.6)}
+.prod .ph[data-shot]::before,.lead-p .ph[data-shot]::before{top:44px;right:62px}
+.t1{--a:#CBCFBC;--b:#A9AF98}.t2{--a:#DACFB8;--b:#BFB092}.t3{--a:#DDBDA9;--b:#C39880}.t4{--a:#D6D4CB;--b:#B8B5AA}
+.t5{--a:#E4D8B4;--b:#CEBF90}.t6{--a:#DFC6BB;--b:#C5A495}.t7{--a:#C1CABD;--b:#A0AC9D}.t8{--a:#D3C3AA;--b:#B7A381}
+.ph.dk{--a:#3A463C;--b:#2A332C}.ph.dk[data-shot]::before{color:rgba(244,241,233,.6)}
+/* announcement + header */
+.ann{background:var(--forest);color:var(--ivory);font-size:13px}
+.ann .wrap{display:flex;justify-content:space-between;gap:20px;padding-top:9px;padding-bottom:9px}
+.ann span:last-child{color:var(--sand)}
+header.top{background:var(--ivory);position:sticky;top:0;z-index:20;border-bottom:1px solid var(--line)}
+.hrow{display:grid;grid-template-columns:auto minmax(260px,1fr) auto;gap:clamp(18px,3vw,48px);align-items:center;padding-top:16px;padding-bottom:16px}
+.logo{display:flex;align-items:center;gap:12px}
+.logo svg{width:34px;height:34px}
+.logo .w{font:400 38px/1 var(--serif);letter-spacing:-.01em}
+.logo .n{display:block;font:600 11px/1 var(--np);color:var(--mute);margin-top:5px;letter-spacing:.02em}
+.search{display:flex;border:1.5px solid var(--forest);background:var(--white);border-radius:2px;height:48px}
+.search .i{margin:14px 0 0 14px;color:var(--mute)}
+.search input{flex:1;min-width:0;border:0;background:transparent;font:500 15px var(--sans);padding:0 12px;color:var(--forest)}
+.search input::placeholder{color:#7b7d70}
+.search input:focus-visible{outline:none}
+.search:focus-within{box-shadow:0 0 0 3px rgba(174,86,60,.3)}
+.search button{border:0;background:var(--forest);color:var(--ivory);padding:0 22px;font-weight:700;font-size:14px;transition:background .25s}
+.search button:hover{background:var(--terra)}
+.acts{display:flex;align-items:center;gap:6px}
+.ib{position:relative;width:44px;height:44px;display:grid;place-items:center;background:transparent;border:0;border-radius:2px;transition:background .2s}
+.ib:hover{background:var(--sand-lt)}
+.cnt{position:absolute;top:4px;right:2px;min-width:18px;height:18px;padding:0 5px;background:var(--terra);color:#fff;font:700 11px/18px var(--sans);text-align:center;border-radius:9px}
+.sell{margin-left:10px;font-weight:700;font-size:14px;padding:11px 16px;border:1.5px solid var(--forest);border-radius:2px;display:inline-flex;gap:8px;align-items:center;white-space:nowrap;transition:background .25s,color .25s}
+.sell:hover{background:var(--forest);color:var(--ivory)}
+.sell .i{width:16px;height:16px}
+.cats{border-top:1px solid var(--line)}
+.cats .wrap{display:flex;gap:clamp(18px,2.4vw,34px);overflow-x:auto;white-space:nowrap;scrollbar-width:none}
+.cats a{padding:13px 0;font-weight:600;font-size:14.5px;position:relative;color:#3a4038}
+.cats a::after{content:"";position:absolute;left:0;right:0;bottom:-1px;height:2px;background:var(--terra);transform:scaleX(0);transform-origin:left;transition:transform .25s}
+.cats a:hover::after,.cats a.on::after{transform:scaleX(1)}
+.cats a.on{color:var(--forest);font-weight:700}
+.cats a.plus{margin-left:auto;color:var(--terra);font-weight:700}
+/* hero */
+.hero{display:grid;grid-template-columns:5fr 7fr;gap:clamp(28px,5vw,80px);padding:clamp(32px,5vw,72px) 0 28px;align-items:stretch}
+.hero .l{display:flex;flex-direction:column;justify-content:space-between;gap:36px}
+.hero h1{font:400 clamp(54px,7.6vw,118px)/.9 var(--serif);letter-spacing:-.025em;margin:22px 0 0}
+.hero h1 em{font-style:italic;color:var(--terra)}
+.hero .lead{font-size:18px;max-width:40ch;color:#3b4239;margin:0 0 28px}
+.ctas{display:flex;flex-wrap:wrap;gap:14px 26px;align-items:center}
+.pledge{display:flex;flex-wrap:wrap;gap:8px 22px;font-size:13px;font-weight:600;color:var(--mute);padding-top:22px;border-top:1px solid var(--line)}
+.pledge span{display:flex;gap:7px;align-items:center}
+.pledge .i{width:16px;height:16px;color:var(--terra)}
+.hero .r{position:relative;min-height:560px}
+.hero .main{position:absolute;right:0;top:0;width:76%;height:100%}
+.hero .sub{position:absolute;left:0;bottom:56px;width:40%;aspect-ratio:1/1;border:8px solid var(--ivory)}
+.hero .tagc{position:absolute;left:0;bottom:0;width:62%;background:var(--ivory);padding:14px 16px 0 0;font-size:13px;line-height:1.4;display:flex;justify-content:space-between;gap:12px;align-items:flex-end}
+.hero .tagc b{display:block;font:400 22px/1.1 var(--serif)}
+.hero .tagc a{font-weight:700;white-space:nowrap;display:inline-flex;gap:5px;align-items:center;border-bottom:1.5px solid}
+.sample{font-size:12px;color:var(--mute);padding:0 0 4px}
+/* section heads */
+section{scroll-margin-top:120px}
+.sech{display:flex;justify-content:space-between;align-items:flex-end;gap:24px;margin-bottom:34px}
+h2{margin:14px 0 0;font:400 clamp(38px,4.6vw,66px)/.98 var(--serif);letter-spacing:-.02em;text-wrap:balance}
+h2 em{font-style:italic}
+/* categories mosaic */
+.cat{padding:clamp(48px,7vw,104px) 0 clamp(40px,5vw,72px)}
+.mos{display:grid;grid-template-columns:repeat(12,1fr);grid-auto-rows:128px;gap:12px}
+.tile{position:relative;display:block;overflow:hidden}
+.tile .ph{position:absolute;inset:0;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.tile:hover .ph{transform:scale(1.05)}
+.tile .lab{position:absolute;left:0;bottom:0;right:0;padding:18px 18px 16px;display:flex;justify-content:space-between;align-items:flex-end;z-index:3}
+.tile .lab b{font:400 clamp(24px,2.5vw,36px)/1 var(--serif);display:block}
+.tile .lab small{font:600 12px var(--np);color:rgba(32,37,31,.7)}
+.tile .go{width:38px;height:38px;background:var(--ivory);display:grid;place-items:center;transform:translate(0,8px);opacity:0;transition:.3s}
+.tile:hover .go{opacity:1;transform:none}
+.c1{grid-column:1/5;grid-row:1/5}.c2{grid-column:5/10;grid-row:1/3}.c3{grid-column:10/13;grid-row:1/4}
+.c4{grid-column:5/8;grid-row:3/5}.c5{grid-column:8/10;grid-row:3/5}.c6{grid-column:10/13;grid-row:4/5}
+.c7{grid-column:1/7;grid-row:5/6}.c8{grid-column:7/13;grid-row:5/6}
+/* featured products */
+.feat{padding:clamp(24px,4vw,56px) 0 clamp(56px,7vw,104px)}
+.rail{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(16px,2.2vw,32px);align-items:start}
+.prod:nth-child(even){margin-top:56px}
+.prod .ph{aspect-ratio:4/5}
+.prod .ph .pi{position:absolute;inset:0;transition:transform .7s cubic-bezier(.2,.7,.2,1)}
+.prod:hover .pi{transform:scale(1.04)}
+.badge{position:absolute;left:0;top:0;z-index:3;background:var(--forest);color:var(--ivory);font:700 11px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;padding:8px 10px}
+.badge.t{background:var(--terra)}
+.wish{position:absolute;right:10px;top:10px;z-index:3;width:40px;height:40px;display:grid;place-items:center;background:var(--ivory);border:0;border-radius:2px;transition:background .2s,color .2s}
+.wish:hover{background:var(--white)}
+.wish[aria-pressed="true"]{background:var(--terra);color:#fff}
+.wish[aria-pressed="true"] .i{fill:currentColor}
+.add{position:absolute;left:0;right:0;bottom:0;z-index:3;transform:translateY(101%);transition:transform .35s cubic-bezier(.2,.7,.2,1);background:var(--forest);color:var(--ivory);border:0;padding:15px;font-weight:700;font-size:14px;display:flex;justify-content:space-between}
+.prod:hover .add,.add:focus-visible{transform:none}
+@media (hover:none){.add{transform:none;position:static;width:100%}.prod .ph{overflow:visible}}
+.prod .meta{padding-top:14px}
+.prod .v{font:700 11.5px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)}
+.prod h3{font:600 17px/1.3 var(--sans);margin:7px 0 8px}
+.prod .pr{display:flex;justify-content:space-between;align-items:baseline;font-weight:700}
+.prod .pr s{font-weight:500;color:var(--mute);font-size:14px;margin-left:8px}
+.rate{display:inline-flex;gap:5px;align-items:center;font-weight:600;font-size:13.5px;color:#3b4239}
+.rate .i{width:14px;height:14px;fill:var(--terra);stroke:var(--terra)}
+/* vendors */
+.vend{background:var(--white);border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:clamp(48px,6vw,88px) 0}
+.vgrid{display:grid;grid-template-columns:4fr 8fr;gap:clamp(24px,5vw,80px)}
+.vgrid .intro p{max-width:34ch;color:#3b4239;margin:22px 0 28px}
+.vr{display:grid;grid-template-columns:84px 1.25fr 1.2fr 150px auto;gap:clamp(14px,2vw,28px);align-items:center;padding:24px 14px;border-top:1px solid var(--line);transition:background .25s}
+.vr:last-child{border-bottom:1px solid var(--line)}
+.vr:hover{background:var(--ivory)}
+.mono{width:84px;height:84px;display:grid;place-items:center;font-size:34px;line-height:1}
+.m1{background:var(--terra);color:var(--ivory);font-family:var(--serif);font-style:italic}
+.m2{background:var(--forest);color:var(--sand);font-family:var(--serif)}
+.m3{background:var(--sand-lt);color:var(--forest);font:800 30px var(--sans);letter-spacing:-.05em;border:1.5px solid var(--forest)}
+.m4{background:var(--moss);color:var(--ivory);font:700 26px var(--sans);letter-spacing:.06em}
+.vr h3{font:400 27px/1.05 var(--serif);margin:0}
+.vr .cat-l{font:700 11.5px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-top:9px;display:block}
+.vr p{margin:0;font-size:14.5px;color:#3b4239}
+.thumbs{display:flex;gap:6px}
+.thumbs .ph{width:46px;height:58px}
+.ts{display:inline-block;font:700 12px/1 var(--sans);padding:6px 8px;border:1.5px solid var(--forest);margin-top:10px;letter-spacing:.04em}
+/* trending */
+.trend{background:var(--forest);color:var(--ivory);padding:clamp(56px,7vw,104px) 0}
+.tgrid{display:grid;grid-template-columns:5fr 6fr;gap:clamp(28px,6vw,96px);align-items:start}
+.trend .eyebrow{color:var(--sand)}
+.lead-p .ph{aspect-ratio:5/6}
+.lead-p .cap{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;margin-top:16px}
+.lead-p h3{font:400 34px/1.05 var(--serif);margin:0}
+.lead-p small{color:var(--sand);font-weight:600}
+.lead-p .pr{font:700 20px var(--sans)}
+.tl h2{font-size:clamp(46px,6vw,92px);margin:14px 0 30px}
+.tr{display:grid;grid-template-columns:62px 72px 1fr auto;gap:18px;align-items:center;padding:16px 0;border-top:1px solid rgba(244,241,233,.2);transition:padding .3s,background .3s}
+.tr:last-of-type{border-bottom:1px solid rgba(244,241,233,.2)}
+.tr:hover{padding-left:12px;background:rgba(244,241,233,.05)}
+.tr .no{font:italic 400 42px/1 var(--serif);color:var(--sand);transition:color .3s}
+.tr:hover .no{color:var(--terra-lt)}
+.tr .ph{width:72px;height:88px}
+.tr b{display:block;font-weight:600;font-size:17px;line-height:1.3}
+.tr small{color:var(--sand);font-weight:600;font-size:13px}
+.tr .p{font-weight:700}
+.tl .link{margin-top:28px}
+/* become a vendor */
+.bv{padding:clamp(56px,7vw,104px) 0}
+.bgrid{display:grid;grid-template-columns:7fr 5fr;gap:clamp(28px,5vw,80px);align-items:stretch}
+.bv h2{font-size:clamp(42px,5.6vw,84px);margin-bottom:22px}
+.bv .lead{font-size:18px;max-width:46ch;color:#3b4239;margin:0 0 34px}
+.plans{border-top:1.5px solid var(--forest);margin-bottom:34px}
+.plan{display:grid;grid-template-columns:140px 1fr auto;gap:16px;align-items:baseline;padding:17px 0;border-bottom:1px solid var(--line)}
+.plan b{font:700 13px/1 var(--sans);letter-spacing:.1em;text-transform:uppercase}
+.plan span{color:#3b4239;font-size:15px}
+.plan strong{font:400 30px/1 var(--serif)}
+.plan strong small{font:600 13px var(--sans);color:var(--mute)}
+.ex{font-size:12px;color:var(--mute);margin:-24px 0 30px}
+.ben{display:grid;grid-template-columns:1fr 1fr;gap:26px 40px;margin-bottom:38px}
+.ben div{display:grid;grid-template-columns:34px 1fr;gap:4px}
+.ben i{font:italic 400 24px/1 var(--serif);color:var(--terra)}
+.ben b{font-size:15.5px;line-height:1.35;font-weight:600}
+.bv .ph{height:100%;min-height:520px}
+/* trust strip */
+.trust{background:var(--white);border-top:1px solid var(--line);border-bottom:1px solid var(--line)}
+.trust .wrap{display:grid;grid-template-columns:repeat(5,1fr)}
+.tb{padding:30px 24px;border-left:1px solid var(--line)}
+.tb:first-child{border-left:0;padding-left:0}
+.tb .i{width:28px;height:28px;color:var(--terra);margin-bottom:14px}
+.tb b{display:block;font-weight:700;font-size:15.5px;margin-bottom:6px}
+.tb p{margin:0;font-size:14px;color:var(--mute);line-height:1.5}
+/* footer */
+footer{background:var(--forest);color:var(--ivory);padding:72px 0 28px}
+.fbig{font:400 clamp(84px,17vw,260px)/.8 var(--serif);letter-spacing:-.04em;color:var(--ivory);margin:0 0 44px;display:flex;justify-content:space-between;align-items:flex-end;gap:24px;flex-wrap:wrap}
+.fbig small{font:400 clamp(18px,2vw,26px)/1.2 var(--np);color:var(--sand);letter-spacing:0;max-width:16ch;text-align:right;padding-bottom:12px}
+.fcols{display:grid;grid-template-columns:repeat(4,1fr) 1.2fr;gap:32px;padding:36px 0;border-top:1px solid rgba(244,241,233,.22)}
+.fcols h4{font:700 12px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--sand);margin:0 0 18px}
+.fcols a{display:block;padding:5px 0;font-size:15px;color:#e4e1d6;transition:color .2s,transform .2s}
+.fcols a:hover{color:var(--terra-lt);transform:translateX(3px)}
+.fcols p{font-size:14px;color:#cdc9bb;margin:0 0 12px;line-height:1.55}
+.fbot{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;font-size:13px;color:#b7b4a6;padding-top:22px;border-top:1px solid rgba(244,241,233,.22)}
+/* responsive */
+@media (max-width:1100px){
+  .hero{grid-template-columns:1fr}.hero .r{min-height:520px}
+  .rail{grid-template-columns:repeat(2,1fr)}.prod:nth-child(even){margin-top:0}.prod:nth-child(n+3){margin-top:12px}
+  .vgrid,.tgrid,.bgrid{grid-template-columns:1fr}
+  .vr{grid-template-columns:72px 1fr auto}.vr p,.vr .thumbs{display:none}.mono{width:72px;height:72px}
+  .trust .wrap{grid-template-columns:repeat(2,1fr)}.tb{border-top:1px solid var(--line);padding-left:0}.tb:nth-child(odd){border-left:0}.tb:first-child,.tb:nth-child(2){border-top:0}
+  .fcols{grid-template-columns:repeat(2,1fr)}
+  .bv .ph{min-height:360px}
+}
+@media (max-width:720px){
+  .ann span:last-child{display:none}
+  .hrow{grid-template-columns:1fr auto}.search{grid-column:1/-1;order:3}
+  .sell{display:none}.logo .w{font-size:32px}
+  .hero .r{min-height:420px}.hero .sub{bottom:60px}.hero .tagc{width:80%}
+  .mos{grid-template-columns:repeat(2,1fr);grid-auto-rows:150px}
+  .c1,.c2,.c3,.c4,.c5,.c6,.c7,.c8{grid-column:auto;grid-row:auto}.c1{grid-column:1/-1;grid-row:span 2}.c8,.c6{grid-column:1/-1}
+  .tr{grid-template-columns:40px 60px 1fr;}.tr .p{grid-column:3}.tr .no{font-size:32px}.tr .ph{width:60px;height:76px}
+  .plan{grid-template-columns:1fr auto}.plan span{display:none}
+  .ben{grid-template-columns:1fr}
+  .trust .wrap{grid-template-columns:1fr}.tb{border-left:0;border-top:1px solid var(--line)!important;padding:22px 0}.tb:first-child{border-top:0!important}
+  .fcols{grid-template-columns:1fr 1fr}.fcols>div:last-child{grid-column:1/-1}
+  .prod h3{font-size:15px}
+}
+/* ===== review shell ===== */
+body{background:#E9E6DC}
+.sb{position:sticky;top:0;z-index:60;display:flex;gap:16px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:10px 18px;background:#14170F;color:#F4F1E9;font-size:13.5px}
+.sb b{font-weight:800;letter-spacing:.02em}
+.sb span{color:#b9b5a4}
+.mode{display:flex;border:1.5px solid #6d7366}
+.mode button{border:0;background:transparent;color:#F4F1E9;padding:7px 14px;font:700 13px var(--sans)}
+.mode button[aria-pressed="true"]{background:#F4F1E9;color:#14170F}
+.app{display:grid;grid-template-columns:236px minmax(0,1fr)}
+.srail{position:sticky;top:50px;align-self:start;height:calc(100vh - 50px);overflow:auto;background:#EFEBDF;border-right:1px solid #d2cbb8;padding:16px 0 30px}
+.srail h5{font:800 11px/1 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:#7a7765;margin:20px 18px 8px}
+.srail a{display:flex;gap:8px;align-items:baseline;padding:7px 18px;font-size:14px;font-weight:600;color:#2c3029}
+.srail a small{font:700 11px var(--sans);color:#8a8672;width:26px;flex:none}
+.srail a:hover{background:#E4DFCF}
+.srail a.on{background:#20251F;color:#F4F1E9}
+.srail a.on small{color:var(--terra-lt)}
+.stage{min-width:0}
+.anno{display:flex;flex-wrap:wrap;gap:6px 26px;padding:12px 22px;background:#F7F4EC;border-bottom:1px solid #d2cbb8;font-size:12.5px;line-height:1.5;color:#3c4038}
+.anno b{font:800 10.5px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:#7a7765;margin-right:6px}
+.scr{display:none;background:var(--ivory);color:var(--forest)}
+.scr.on{display:block}
+.scr header.top{position:static}
+.scr section{scroll-margin-top:0}
+@media (max-width:900px){.app{grid-template-columns:1fr}.srail{position:static;height:auto;display:flex;flex-wrap:wrap;padding:8px}.srail h5{display:none}.srail a{padding:6px 10px}}
+/* ===== wireframe mode ===== */
+body.wf .stage{--forest:#262626;--moss:#3a3a3a;--ivory:#fff;--terra:#4a4a4a;--terra-lt:#9a9a9a;--sand:#8c8c8c;--sand-lt:#efefef;--white:#fff;--line:#bdbdbd;--mute:#777;--serif:Manrope,system-ui,sans-serif;--np:Manrope,sans-serif}
+body.wf .scr{font-family:Manrope,system-ui,sans-serif}
+body.wf .scr :is(h1,h2,h3,.logo .w,.fbig,.tr .no,.plan strong,.tile .lab b,.vr h3,.ben i,.pt,.big){font-weight:700;font-style:normal}
+body.wf .scr em{font-style:normal;color:inherit}
+body.wf .ph{background:#e8e8e8!important;border:1px solid #9d9d9d}
+body.wf .ph::after{opacity:1;mix-blend-mode:normal;background-image:linear-gradient(to top right,transparent calc(50% - .6px),#b5b5b5,transparent calc(50% + .6px)),linear-gradient(to bottom right,transparent calc(50% - .6px),#b5b5b5,transparent calc(50% + .6px))}
+body.wf .ph[data-shot]::before{color:#666;background:#e8e8e8;padding:2px 6px;right:auto;width:auto;max-width:calc(100% - 24px)}
+body.wf .logo svg *{fill:#444!important;stroke:#fff!important}
+body.wf .btn.solid,body.wf .badge.t{background:#444}
+body.wf .scr .mono{background:#ddd!important;color:#333!important;border:1px solid #999}
+/* ===== page parts ===== */
+.pg{padding-top:26px;padding-bottom:80px}
+.crumb{font-size:13px;color:var(--mute);margin-bottom:18px}
+.crumb b{color:var(--forest);font-weight:700}
+h1.pt{font:400 clamp(38px,4.8vw,64px)/.95 var(--serif);letter-spacing:-.02em;margin:6px 0 24px}
+h1.pt em{font-style:italic;color:var(--terra)}
+h3.sh{font:400 30px/1.05 var(--serif);margin:0 0 16px;letter-spacing:-.01em}
+.two{display:grid;gap:clamp(24px,4vw,56px);align-items:start}
+.two.a{grid-template-columns:250px minmax(0,1fr)}.two.b{grid-template-columns:minmax(0,1fr) 370px}.two.c{grid-template-columns:minmax(0,1.05fr) minmax(0,1fr)}.two.d{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.box{border:1px solid var(--line);background:var(--white);padding:20px}
+.box+.box{margin-top:16px}
+.box h4{font:800 11.5px/1 var(--sans);letter-spacing:.13em;text-transform:uppercase;color:var(--mute);margin:0 0 14px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{padding:8px 12px;border:1.5px solid var(--line);background:var(--white);font:600 13.5px/1 var(--sans);border-radius:2px;color:var(--forest)}
+.chip.on{border-color:var(--forest);background:var(--forest);color:var(--ivory)}
+.field{display:grid;gap:6px;margin-bottom:16px}
+.field label{font:800 11.5px var(--sans);letter-spacing:.08em;text-transform:uppercase;color:var(--mute)}
+.inp{width:100%;height:46px;border:1.5px solid var(--line);background:var(--white);padding:0 12px;font:500 15px var(--sans);color:var(--forest);border-radius:2px}
+textarea.inp{height:92px;padding:10px 12px;resize:none}
+.inp:focus-visible{outline:2px solid var(--terra);outline-offset:1px}
+.row2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+.row3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:14px}
+.lst{list-style:none;margin:0;padding:0}
+.lst li{display:flex;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.lst li.on{font-weight:800}
+.lst li span{color:var(--mute);font-weight:600}
+.tbl{width:100%;border-collapse:collapse;font-size:14.5px;background:var(--white)}
+.tbl th{text-align:left;font:800 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);padding:12px 14px;border-bottom:1.5px solid var(--forest);white-space:nowrap}
+.tbl td{padding:14px;border-bottom:1px solid var(--line);vertical-align:middle}
+.tbl .n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl tr.hl td{background:#EFE7D8}
+.tw{overflow-x:auto;border:1px solid var(--line)}
+.tw .tbl{min-width:760px}
+.tw+.tw,.box+.tw{margin-top:16px}
+.st{display:inline-block;font:800 11px/1 var(--sans);letter-spacing:.07em;text-transform:uppercase;padding:6px 8px;border:1.5px solid;white-space:nowrap}
+.st.g{color:#2d5a3d;border-color:#2d5a3d}.st.a{color:#86580f;border-color:#86580f}.st.r{color:#a3342a;border-color:#a3342a}.st.n{color:var(--mute);border-color:var(--line)}.st.f{background:var(--forest);color:var(--ivory);border-color:var(--forest)}.st.t{background:var(--terra);color:#fff;border-color:var(--terra)}
+.tsc{display:inline-flex;align-items:center;gap:8px;font:800 13px var(--sans)}
+.tsc i{display:inline-grid;place-items:center;min-width:38px;height:28px;font-style:normal;border:1.5px solid;padding:0 6px}
+.tsc.g i{color:#2d5a3d;border-color:#2d5a3d}.tsc.a i{color:#86580f;border-color:#86580f}.tsc.r i{color:#a3342a;border-color:#a3342a}
+.bar{height:7px;background:var(--line)}.bar i{display:block;height:100%;background:var(--forest)}
+.btn.sm{padding:11px 16px;font-size:13.5px}
+.btn.full{width:100%;justify-content:center}
+.btn.dark{background:var(--forest);color:var(--ivory)}
+.btn.dark:hover{background:var(--terra);border-color:var(--terra)}
+.seg{display:inline-flex;border:1.5px solid var(--forest)}
+.seg span{padding:9px 14px;font:700 13.5px var(--sans)}
+.seg span.on{background:var(--forest);color:var(--ivory)}
+.opt{display:grid;grid-template-columns:22px 1fr auto;gap:12px;align-items:center;padding:16px;border:1.5px solid var(--line);background:var(--white);margin-bottom:10px}
+.opt.on{border-color:var(--forest);background:#EFE9DA}
+.opt .rd{width:18px;height:18px;border:1.5px solid var(--forest);border-radius:50%;display:grid;place-items:center}
+.opt.on .rd::after{content:"";width:8px;height:8px;border-radius:50%;background:var(--forest)}
+.opt b{display:block;font-size:15.5px}.opt small{color:var(--mute);font-size:13.5px}
+.qty{display:inline-flex;border:1.5px solid var(--forest)}.qty span{padding:8px 13px;font-weight:700;min-width:38px;text-align:center}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);border:1px solid var(--line);background:var(--white);margin-bottom:24px}
+.stats>div{padding:18px 20px;border-left:1px solid var(--line)}.stats>div:first-child{border-left:0}
+.stats small{display:block;font:800 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--mute);margin-bottom:8px}
+.stats b{font:400 38px/1 var(--serif);letter-spacing:-.02em}.stats i{font:600 13px var(--sans);font-style:normal;color:var(--mute);margin-left:6px}
+.dash{display:grid;grid-template-columns:228px minmax(0,1fr);min-height:760px}
+.dn{background:var(--forest);color:var(--ivory);padding:22px 0}
+.dn .lg{padding:0 22px 22px;font:400 28px var(--serif);display:block}
+.dn .lg small{display:block;font:700 10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--sand);margin-top:4px}
+.dn a{display:flex;gap:10px;align-items:center;padding:11px 22px;font-size:14.5px;font-weight:600;color:#d6d3c6}
+.dn a .i{width:18px;height:18px}
+.dn a.on{background:var(--moss);color:#fff}
+.dn a.on::after{content:"";margin-left:auto;width:7px;height:7px;background:var(--terra-lt)}
+.dm{padding:28px clamp(18px,3vw,40px) 50px;background:var(--ivory);min-width:0}
+.dm .top2{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:22px}
+.dm h1{font:400 clamp(34px,3.6vw,50px)/1 var(--serif);letter-spacing:-.02em;margin:0}
+.tabs2{display:flex;gap:22px;border-bottom:1px solid var(--line);margin-bottom:18px}
+.tabs2 span{padding:10px 0;font-weight:700;font-size:14.5px;color:var(--mute)}
+.tabs2 span.on{color:var(--forest);box-shadow:0 2px 0 var(--terra)}
+.steps{display:grid;grid-template-columns:repeat(4,1fr);margin:6px 0 30px}
+.steps div{padding:0 0 14px;border-bottom:3px solid var(--line);font:700 13.5px var(--sans);color:var(--mute)}
+.steps div.on{border-color:var(--forest);color:var(--forest)}.steps div.done{border-color:var(--terra);color:var(--forest)}
+.steps small{display:block;font:800 11px var(--sans);letter-spacing:.1em;margin-bottom:4px}
+.note{padding:14px 16px;background:#EFE9DA;border:1px solid #d5c9ad;font-size:14.5px;display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;margin-bottom:16px}
+.note b{font:800 11px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--terra);padding-top:3px}
+.note.dk{background:var(--forest);color:var(--ivory);border-color:var(--forest)}.note.dk b{color:var(--terra-lt)}
+.big{font:400 clamp(60px,9vw,120px)/.85 var(--serif);letter-spacing:-.04em}
+.spark{width:100%;height:120px;display:block}
+.gal{display:grid;grid-template-columns:78px 1fr;gap:12px}
+.gal .th{display:grid;gap:10px}.gal .th .ph{aspect-ratio:1/1}
+.gal .mainp{aspect-ratio:4/5}
+.price-l{font:400 44px/1 var(--serif);letter-spacing:-.02em}
+.price-l s{font:500 17px var(--sans);color:var(--mute);margin-left:10px}
+.tag-r{display:flex;gap:10px;align-items:center;flex-wrap:wrap;font-size:14px;color:#3b4239}
+.hdrline{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.vgroup{border:1px solid var(--line);background:var(--white);margin-bottom:16px}
+.vgroup>.vh{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 18px;border-bottom:1px solid var(--line);background:#EFEBDF;font-weight:700;font-size:14.5px}
+.li{display:grid;grid-template-columns:86px 1fr auto auto;gap:18px;align-items:center;padding:16px 18px;border-bottom:1px solid var(--line)}
+.li:last-child{border-bottom:0}.li .ph{width:86px;height:104px}
+.li b{display:block;font-size:16px;line-height:1.3}.li small{color:var(--mute);font-size:13.5px}
+.sumr{display:flex;justify-content:space-between;padding:8px 0;font-size:15px}
+.sumr.tot{border-top:1.5px solid var(--forest);margin-top:8px;padding-top:14px;font-weight:800;font-size:19px}
+.ftl{display:grid;grid-template-columns:repeat(4,1fr);position:relative;margin:26px 0 8px}
+.ftl::before{content:"";position:absolute;left:0;right:0;top:11px;border-top:2px solid var(--line)}
+.ftl div{position:relative;font:700 14px var(--sans);padding-top:34px}
+.ftl div::before{content:"";position:absolute;left:0;top:2px;width:20px;height:20px;background:var(--white);border:2px solid var(--line)}
+.ftl div.d::before{background:var(--forest);border-color:var(--forest)}
+.ftl small{display:block;font-weight:500;color:var(--mute);margin-top:3px}
+.fgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:clamp(14px,2vw,28px)}
+.split{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.2fr);min-height:780px}
+.split .lft{background:var(--forest);color:var(--ivory);padding:clamp(28px,5vw,72px);display:flex;flex-direction:column;justify-content:space-between}
+.split .lft h2{color:var(--ivory);font-size:clamp(40px,5vw,74px)}
+.split .rgt{padding:clamp(28px,5vw,72px);max-width:620px}
+.dgrid{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:22px}
+.kv{display:grid;grid-template-columns:130px 1fr;gap:6px 14px;font-size:14.5px}.kv dt{color:var(--mute);font-weight:600}.kv dd{margin:0;font-weight:600}
+.faq div{display:flex;justify-content:space-between;padding:16px 0;border-bottom:1px solid var(--line);font-weight:700}
+.dz{border:1.5px dashed var(--sand);background:var(--white);padding:26px;text-align:center;color:var(--mute);font-size:14.5px}
+@media (max-width:1000px){.two.a,.two.b,.two.c,.two.d,.dgrid,.split{grid-template-columns:1fr}.dash{grid-template-columns:1fr}.dn{display:flex;overflow:auto;padding:0}.dn .lg{display:none}.dn a{white-space:nowrap}.stats{grid-template-columns:1fr 1fr}.fgrid{grid-template-columns:1fr 1fr}.li{grid-template-columns:70px 1fr}.li>:nth-child(n+3){grid-column:2}.row3{grid-template-columns:1fr}.steps{grid-template-columns:1fr 1fr;gap:12px}}
+@media (max-width:640px){.row2{grid-template-columns:1fr}.ftl{grid-template-columns:1fr 1fr;row-gap:16px}.gal{grid-template-columns:1fr}.gal .th{grid-template-columns:repeat(4,1fr);order:2}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/></symbol>
+<symbol id="i-heart" viewBox="0 0 24 24"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></symbol>
+<symbol id="i-bag" viewBox="0 0 24 24"><path d="M6 2 3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4Z"/><path d="M3 6h18"/><path d="M16 10a4 4 0 0 1-8 0"/></symbol>
+<symbol id="i-user" viewBox="0 0 24 24"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></symbol>
+<symbol id="i-arrow" viewBox="0 0 24 24"><path d="M7 7h10v10"/><path d="M7 17 17 7"/></symbol>
+<symbol id="i-star" viewBox="0 0 24 24"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></symbol>
+<symbol id="i-check" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-shield" viewBox="0 0 24 24"><path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/><path d="m9 12 2 2 4-4"/></symbol>
+<symbol id="i-truck" viewBox="0 0 24 24"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"/><path d="M15 18H9"/><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"/><circle cx="17" cy="18" r="2"/><circle cx="7" cy="18" r="2"/></symbol>
+<symbol id="i-store" viewBox="0 0 24 24"><path d="m2 7 1.5-4h17L22 7"/><path d="M2 7a3.5 3.5 0 0 0 6.67 1.5A3.5 3.5 0 0 0 12 10a3.5 3.5 0 0 0 3.33-1.5A3.5 3.5 0 0 0 22 7"/><path d="M4 11v10h16V11"/></symbol>
+<symbol id="i-headset" viewBox="0 0 24 24"><path d="M3 11h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5Zm0 0a9 9 0 1 1 18 0m0 0v5a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3Z"/><path d="M21 16v2a4 4 0 0 1-4 4h-5"/></symbol>
+<symbol id="i-wallet" viewBox="0 0 24 24"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"/></symbol>
+</defs></svg>
+<template id="tpl-header"><header class="top">
+  <div class="wrap hrow">
+    <a class="logo" href="#top" aria-label="SBMVS home">
+      <svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" fill="#20251F"/><path d="M34 0v34H0Z" fill="#AE563C"/><path d="M8 25V9h8l10 16h0" fill="none" stroke="#F4F1E9" stroke-width="2.2"/></svg>
+      <span><span class="w">SBMVS</span><span class="n">सबै पसल, एउटै बजार</span></span>
+    </a>
+    <form class="search" role="search" onsubmit="return false">
+      <svg class="i"><use href="#i-search"/></svg>
+      <input type="search" placeholder="Search products, shops and categories" aria-label="Search">
+      <button type="button">Search</button>
+    </form>
+    <div class="acts">
+      <button class="ib" aria-label="Wishlist"><svg class="i"><use href="#i-heart"/></svg><span class="cnt">0</span></button>
+      <button class="ib" aria-label="Account"><svg class="i"><use href="#i-user"/></svg></button>
+      <button class="ib" aria-label="Shopping bag"><svg class="i"><use href="#i-bag"/></svg><span class="cnt">2</span></button>
+      <a class="sell" href="#vendor">Sell on SBMVS <svg class="i"><use href="#i-arrow"/></svg></a>
+    </div>
+  </div>
+  <nav class="cats" aria-label="Categories"><div class="wrap">
+    <a class="on" href="#categories">All categories</a><a href="#categories">Fashion</a><a href="#categories">Electronics</a><a href="#categories">Home &amp; living</a><a href="#categories">Beauty</a><a href="#categories">Groceries</a><a href="#categories">Sports</a><a href="#categories">Accessories</a><a class="plus" href="#vendor">Plus · free delivery</a>
+  </div></nav>
+</header></template>
+<template id="tpl-footer"><footer>
+  <div class="wrap">
+    <div class="fbig">SBMVS<small>सबै पसल, एउटै बजार</small></div>
+    <div class="fcols">
+      <div><h4>Marketplace</h4><a href="#featured">Shop all</a><a href="#categories">Categories</a><a href="#trend">Trending</a><a href="#vendor">Plus membership</a></div>
+      <div><h4>Customer care</h4><a href="#top">Track an order</a><a href="#top">Delivery</a><a href="#top">Payments</a><a href="#top">Contact us</a></div>
+      <div><h4>Sell with us</h4><a href="#vendor">Become a vendor</a><a href="#vendor">Seller portal</a><a href="#vendor">Plans and pricing</a><a href="#vendor">Vendor guidelines</a></div>
+      <div><h4>Company</h4><a href="#top">About SBMVS</a><a href="#top">Terms of use</a><a href="#top">Privacy</a><a href="#top">Trust Score</a></div>
+      <div><h4>Find us</h4><p>Kalanki, Kathmandu, Nepal</p><a href="#top">Facebook</a><a href="#top">Instagram</a><a href="#top">TikTok</a><a href="#top">YouTube</a></div>
+    </div>
+    <div class="fbot"><span>© 2026 SBMVS. A Project III prototype, Nepal Kasthamandap College.</span><span>All shops, products and prices are sample content.</span></div>
+  </div>
+</footer></template>
+<div class="sb"><div><b>SBMVS interface design</b> <span>22 screens · sample data · pick a screen on the left</span></div><div class="mode" role="group" aria-label="View mode"><button data-m="ui" aria-pressed="true">Interface</button><button data-m="wf" aria-pressed="false">Wireframe</button></div></div>
+<div class="app"><nav class="srail" id="rail" aria-label="Screens"></nav><div class="stage">
+<section class="scr" id="s-home" data-chrome="site" data-title="Home" data-code="C1" data-role="Customer" data-route="/" data-comp="Header, Hero, CategoryMosaic, ProductRail, VendorRows, TrendingList, BecomeVendor, TrustStrip, Footer" data-api="GET /api/home/ (featured, trending, stores, recommendations)" data-algo="Hybrid recommender (Picked for you) · Trust Score on stores">
+<div class="wrap">
+  <section class="hero" aria-labelledby="h1">
+    <div class="l">
+      <div>
+        <span class="eyebrow"><b>Winter edit</b>2026</span>
+        <h1 id="h1">Many shops. <em>One trusted</em> doorstep.</h1>
+      </div>
+      <div>
+        <p class="lead">Weavers from Patan, tea growers from Ilam, brass workers from Boudha. Every independent shop is checked before it sells, and every order comes to you from one place.</p>
+        <div class="ctas"><a class="btn solid" href="#featured">Shop the season <svg class="i"><use href="#i-arrow"/></svg></a><a class="link" href="#vendor">Open your own store <svg class="i"><use href="#i-arrow"/></svg></a></div>
+      </div>
+      <div class="pledge"><span><svg class="i"><use href="#i-check"/></svg>Verified vendors</span><span><svg class="i"><use href="#i-check"/></svg>Khalti, eSewa and COD</span><span><svg class="i"><use href="#i-check"/></svg>Plus members ship free</span></div>
+    </div>
+    <div class="r">
+      <div class="ph t3 main" data-shot="PHOTO · Woman in a charcoal dhaka stole, Patan courtyard, morning light, 4:5 portrait"></div>
+      <div class="ph t7 sub" data-shot="PHOTO · Stole fabric detail, macro"></div>
+      <div class="tagc"><div><b>Dhaka-weave stole</b>Patan Loom Co. · Rs. 4,800</div><a href="#featured">View <svg class="i" style="width:14px;height:14px"><use href="#i-arrow"/></svg></a></div>
+    </div>
+  </section>
+  <p class="sample">Sample shops, products and prices. Photo slots show the shot each picture should be.</p>
+
+  <section class="cat" id="categories" aria-labelledby="h-cat">
+    <div class="sech"><div><span class="eyebrow"><b>01</b>Shop by category</span><h2 id="h-cat">Browse the <em>aisles</em></h2></div><a class="link" href="#categories">All categories <svg class="i"><use href="#i-arrow"/></svg></a></div>
+    <div class="mos">
+      <a class="tile c1" href="#categories"><div class="ph t3" data-shot="PHOTO · Folded textiles on a wooden bench"></div><div class="lab"><div><b>Fashion &amp; clothing</b><small>फेसन</small></div><span class="go"><svg class="i"><use href="#i-arrow"/></svg></span></div></a>
+      <a class="tile c2" href="#categories"><div class="ph t4" data-shot="PHOTO · Earbuds and speaker on slate, top view"></div><div class="lab"><div><b>Electronics &amp; gadgets</b><small>इलेक्ट्रोनिक्स</small></div><span class="go"><svg class="i"><use href="#i-arrow"/></svg></span></div></a>
+      <a class="tile c3" href="#categories"><div class="ph t2" data-shot="PHOTO · Brass bowl on a linen cloth"></div><div class="lab"><div><b>Home &amp; living</b><small>घर सजावट</small></div><span class="go"><svg class="i"><use href="#i-arrow"/></svg></span></div></a>
+      <a class="tile c4" href="#categories"><div class="ph t6" data-shot="PHOTO · Soaps and oils, soft side light"></div><div class="lab"><div><b>Beauty</b><small>सौन्दर्य</small></div><span class="go"><svg class="i"><use href="#i-arrow"/></svg></span></div></a>
+      <a class="tile c5" href="#categories"><div class="ph t5" data-shot="PHOTO · Tea and honey jars"></div><div class="lab"><div><b>Groceries</b><small>किराना</small></div><span class="go"><svg class="i"><use href="#i-arrow"/></svg></span></div></a>
+      <a class="tile c6" href="#categories"><div class="ph t7" data-shot="PHOTO · Trail pack on a rock"></div><div class="lab"><div><b>Sports &amp; lifestyle</b></div><span class="go"><svg class="i"><use href="#i-arrow"/></svg></span></div></a>
+      <a class="tile c7" href="#categories"><div class="ph t8" data-shot="PHOTO · Leather belts and wallets, flat lay"></div><div class="lab"><div><b>Accessories</b><small>सामान</small></div><span class="go"><svg class="i"><use href="#i-arrow"/></svg></span></div></a>
+      <a class="tile c8" href="#categories"><div class="ph t1" data-shot="PHOTO · Stationery and paper goods"></div><div class="lab"><div><b>Everything else</b><small>अन्य</small></div><span class="go"><svg class="i"><use href="#i-arrow"/></svg></span></div></a>
+    </div>
+  </section>
+
+  <section class="feat" id="featured" aria-labelledby="h-feat">
+    <div class="sech"><div><span class="eyebrow"><b>02</b>Featured this week</span><h2 id="h-feat">Chosen for <em>quality</em>, not for ads</h2></div><a class="link" href="#featured">View all <svg class="i"><use href="#i-arrow"/></svg></a></div>
+    <div class="rail">
+      <article class="prod"><div class="ph t3" data-shot="PHOTO · Stole, charcoal and rust, folded"><div class="pi"></div><span class="badge">Handwoven</span><button class="wish" aria-pressed="false" aria-label="Save to wishlist"><svg class="i"><use href="#i-heart"/></svg></button><button class="add"><span>Add to bag</span><span>+</span></button></div><div class="meta"><div class="v">Patan Loom Co.</div><h3>Dhaka-weave stole, charcoal and rust</h3><div class="pr"><span>Rs. 4,800</span><span class="rate"><svg class="i"><use href="#i-star"/></svg>4.9</span></div></div></article>
+      <article class="prod"><div class="ph t2" data-shot="PHOTO · Singing bowl with striker, 4:5"><div class="pi"></div><span class="badge t">New</span><button class="wish" aria-pressed="false" aria-label="Save to wishlist"><svg class="i"><use href="#i-heart"/></svg></button><button class="add"><span>Add to bag</span><span>+</span></button></div><div class="meta"><div class="v">Boudha Brass</div><h3>Cast brass singing bowl, 12 cm</h3><div class="pr"><span>Rs. 3,650</span><span class="rate"><svg class="i"><use href="#i-star"/></svg>4.8</span></div></div></article>
+      <article class="prod"><div class="ph t5" data-shot="PHOTO · Tea tin and loose leaf"><div class="pi"></div><button class="wish" aria-pressed="false" aria-label="Save to wishlist"><svg class="i"><use href="#i-heart"/></svg></button><button class="add"><span>Add to bag</span><span>+</span></button></div><div class="meta"><div class="v">Ilam Leaf Co.</div><h3>Ilam first-flush orthodox tea, 250 g</h3><div class="pr"><span>Rs. 890</span><span class="rate"><svg class="i"><use href="#i-star"/></svg>4.7</span></div></div></article>
+      <article class="prod"><div class="ph t7" data-shot="PHOTO · Leather daypack on a stone step"><div class="pi"></div><span class="badge">Plus · free delivery</span><button class="wish" aria-pressed="false" aria-label="Save to wishlist"><svg class="i"><use href="#i-heart"/></svg></button><button class="add"><span>Add to bag</span><span>+</span></button></div><div class="meta"><div class="v">Himal Trail Supply</div><h3>Leather and canvas trail daypack</h3><div class="pr"><span>Rs. 5,900<s>Rs. 6,800</s></span><span class="rate"><svg class="i"><use href="#i-star"/></svg>4.6</span></div></div></article>
+    </div>
+  </section>
+</div>
+
+<section class="vend" aria-labelledby="h-v">
+  <div class="wrap vgrid">
+    <div class="intro"><span class="eyebrow"><b>03</b>Independent stores</span><h2 id="h-v">Shops with a <em>name</em> and a record</h2><p>Each store is approved by our team and carries a Trust Score built from ratings, on-time delivery and cancellations.</p><a class="link" href="#vendor">Meet all stores <svg class="i"><use href="#i-arrow"/></svg></a></div>
+    <div>
+      <a class="vr" href="#vendor"><div class="mono m1">PL</div><div><h3>Patan Loom Co.</h3><span class="cat-l">Fashion and textiles</span></div><p>Dhaka weavers in Patan selling stoles, topi and table linen directly.</p><div><div class="thumbs"><div class="ph t3"></div><div class="ph t6"></div><div class="ph t4"></div></div><span class="ts">Trust 94</span></div><span class="link">Visit store <svg class="i"><use href="#i-arrow"/></svg></span></a>
+      <a class="vr" href="#vendor"><div class="mono m2">Bb</div><div><h3>Boudha Brass</h3><span class="cat-l">Home and living</span></div><p>Cast brass bowls, diyas and tableware, finished by hand.</p><div><div class="thumbs"><div class="ph t2"></div><div class="ph t8"></div><div class="ph t5"></div></div><span class="ts">Trust 91</span></div><span class="link">Visit store <svg class="i"><use href="#i-arrow"/></svg></span></a>
+      <a class="vr" href="#vendor"><div class="mono m3">il</div><div><h3>Ilam Leaf Co.</h3><span class="cat-l">Groceries</span></div><p>Orthodox tea and honey from small growers in the hills of Ilam.</p><div><div class="thumbs"><div class="ph t5"></div><div class="ph t1"></div><div class="ph t2"></div></div><span class="ts">Trust 89</span></div><span class="link">Visit store <svg class="i"><use href="#i-arrow"/></svg></span></a>
+      <a class="vr" href="#vendor"><div class="mono m4">HTS</div><div><h3>Himal Trail Supply</h3><span class="cat-l">Sports and lifestyle</span></div><p>Packs, layers and trekking gear checked on real routes before listing.</p><div><div class="thumbs"><div class="ph t7"></div><div class="ph t4"></div><div class="ph t8"></div></div><span class="ts">Trust 87</span></div><span class="link">Visit store <svg class="i"><use href="#i-arrow"/></svg></span></a>
+    </div>
+  </div>
+</section>
+
+<section class="trend" aria-labelledby="h-t">
+  <div class="wrap tgrid">
+    <article class="lead-p"><div class="ph t1" data-shot="PHOTO · Hand-knit wool beanie, close portrait, 5:6"><span class="badge t">No. 1 this week</span></div>
+      <div class="cap"><div><small>Kopan Knits</small><h3>Hand-knit wool beanie</h3></div><div class="pr">Rs. 1,250</div></div></article>
+    <div class="tl"><span class="eyebrow"><b>04</b>Most saved this week</span><h2 id="h-t">Trending <em>now</em></h2>
+      <a class="tr" href="#trend"><span class="no">02</span><div class="ph t2"></div><div><b>Lokta paper journal, A5</b><small>Lokta &amp; Ink</small></div><span class="p">Rs. 650</span></a>
+      <a class="tr" href="#trend"><span class="no">03</span><div class="ph t3"></div><div><b>Copper water bottle, 800 ml</b><small>Boudha Brass</small></div><span class="p">Rs. 1,450</span></a>
+      <a class="tr" href="#trend"><span class="no">04</span><div class="ph t4"></div><div><b>Wireless earbuds with noise cancelling</b><small>Kantipath Electronics</small></div><span class="p">Rs. 2,900</span></a>
+      <a class="tr" href="#trend"><span class="no">05</span><div class="ph t6"></div><div><b>Cotton kurta, indigo</b><small>Patan Loom Co.</small></div><span class="p">Rs. 1,450</span></a>
+      <a class="tr" href="#trend"><span class="no">06</span><div class="ph t5"></div><div><b>Cold-pressed mustard oil, 1 litre</b><small>Terai Pressed</small></div><span class="p">Rs. 520</span></a>
+      <a class="link" href="#trend">See everything trending <svg class="i"><use href="#i-arrow"/></svg></a>
+    </div>
+  </div>
+</section>
+
+<section class="bv" id="vendor" aria-labelledby="h-b">
+  <div class="wrap bgrid">
+    <div>
+      <span class="eyebrow"><b>05</b>For makers and shop owners</span>
+      <h2 id="h-b">Open a store. <em>Keep your brand.</em></h2>
+      <p class="lead">Pay a simple subscription and sell to customers across Nepal under your own name. We handle the marketplace so you can run the shop.</p>
+      <div class="plans">
+        <div class="plan"><b>Monthly</b><span>Cancel any time</span><strong>Rs. 1,500 <small>/ month</small></strong></div>
+        <div class="plan"><b>Yearly</b><span>Two months free</span><strong>Rs. 15,000 <small>/ year</small></strong></div>
+      </div>
+      <p class="ex">Example pricing, to be confirmed.</p>
+      <div class="ben">
+        <div><i>1</i><b>Orders, stock and sales in one dashboard</b></div>
+        <div><i>2</i><b>A Trust Score that lets good shops stand out</b></div>
+        <div><i>3</i><b>Khalti, eSewa and cash on delivery supported</b></div>
+        <div><i>4</i><b>Your products compared fairly with other sellers</b></div>
+      </div>
+      <div class="ctas"><a class="btn solid" href="#vendor">Become a vendor <svg class="i"><use href="#i-arrow"/></svg></a><a class="link" href="#vendor">See how it works <svg class="i"><use href="#i-arrow"/></svg></a></div>
+    </div>
+    <div class="ph t8" data-shot="PHOTO · Shop owner packing an order at a workbench, natural light, portrait"></div>
+  </div>
+</section>
+
+<section class="trust" aria-label="Why shop here"><div class="wrap">
+  <div class="tb"><svg class="i"><use href="#i-shield"/></svg><b>Secure shopping</b><p>Payments go through Khalti and eSewa, not straight to sellers.</p></div>
+  <div class="tb"><svg class="i"><use href="#i-truck"/></svg><b>Reliable delivery</b><p>Follow every order from packed to delivered.</p></div>
+  <div class="tb"><svg class="i"><use href="#i-store"/></svg><b>Verified vendors</b><p>Each shop is approved by our team before it can sell.</p></div>
+  <div class="tb"><svg class="i"><use href="#i-headset"/></svg><b>Customer support</b><p>Real people answer questions about your orders.</p></div>
+  <div class="tb"><svg class="i"><use href="#i-wallet"/></svg><b>Pay your way</b><p>Khalti, eSewa or cash on delivery.</p></div>
+</div></section>
+</section>
+<!-- C2 search -->
+<section class="scr" id="s-search" data-chrome="site" data-title="Search results" data-code="C2" data-role="Customer" data-route="/search?q=samsng" data-comp="SearchBar, FilterPanel, ProductCard, Pagination" data-api="GET /api/search/?q=&category=&min_trust=&sort=" data-algo="Typo-tolerant search (Levenshtein + Romanized-Nepali synonyms)">
+<div class="wrap pg">
+  <div class="crumb">Home / Search</div>
+  <h1 class="pt">Results for <em>“samsung”</em></h1>
+  <div class="note"><b>Did you mean</b><span>You typed <b style="color:var(--forest);letter-spacing:0;text-transform:none;font-size:14.5px">samsng</b>. We searched for <b style="color:var(--forest);letter-spacing:0;text-transform:none;font-size:14.5px">samsung</b> instead. <u>Search exactly “samsng”</u></span></div>
+  <div class="two a">
+    <aside>
+      <div class="box"><h4>Category</h4><ul class="lst"><li class="on">Electronics<span>288</span></li><li>Mobile phones<span>64</span></li><li>Audio<span>41</span></li><li>Accessories<span>73</span></li></ul></div>
+      <div class="box"><h4>Price (Rs.)</h4><div class="row2"><input class="inp" placeholder="Min" aria-label="Minimum price"><input class="inp" placeholder="Max" aria-label="Maximum price"></div></div>
+      <div class="box"><h4>Minimum Trust Score</h4><div class="chips"><span class="chip on">60+</span><span class="chip">80+</span><span class="chip">90+</span></div></div>
+      <div class="box"><h4>Delivery</h4><ul class="lst"><li class="on">Free with Plus<span>1,206</span></li><li>Within 2 days<span>840</span></li></ul></div>
+    </aside>
+    <div>
+      <div class="hdrline"><span style="color:var(--mute);font-weight:600">64 products from 21 shops</span><span class="seg"><span class="on">Best match</span><span>Price</span><span>Trust</span></span></div>
+      <div class="fgrid" data-cards="phones"></div>
+      <div class="chips" style="justify-content:center;margin-top:36px"><span class="chip">Previous</span><span class="chip on">1</span><span class="chip">2</span><span class="chip">3</span><span class="chip">Next</span></div>
+    </div>
+  </div>
+</div></section>
+
+<!-- C3 product -->
+<section class="scr" id="s-product" data-chrome="site" data-title="Product detail" data-code="C3" data-role="Customer" data-route="/products/:slug" data-comp="Gallery, VariantPicker, TrustBadge, DeliveryBox, SpecsTable, ReviewList, CompareBand, Rail" data-api="GET /api/products/:slug/ · GET /api/products/:slug/recommendations/ · POST /api/cart/items/" data-algo="Trust Score display · Hybrid recommender · Offer comparison entry point">
+<div class="wrap pg">
+  <div class="crumb">Electronics / Mobile phones / <b>Sample Phone X</b></div>
+  <div class="two c">
+    <div class="gal"><div class="th"><div class="ph t4"></div><div class="ph t1"></div><div class="ph t7"></div><div class="ph t2"></div></div><div class="ph t4 mainp" data-shot="PHOTO · Phone front and back on a slate surface, 4:5"><span class="badge">Plus · free delivery</span><button class="wish" aria-pressed="false" aria-label="Save to wishlist"><svg class="i"><use href="#i-heart"/></svg></button></div></div>
+    <div>
+      <div class="tag-r"><span>Sold by <b>Sample Gadget House</b></span><span class="tsc g"><i>91</i>Trust Score</span><span class="rate"><svg class="i"><use href="#i-star"/></svg>4.7 (182 reviews)</span></div>
+      <h1 class="pt" style="font-size:clamp(34px,3.8vw,52px);margin:14px 0 14px">Sample Phone X, 8 GB RAM, 128 GB</h1>
+      <div class="price-l">Rs. 28,500<s>Rs. 31,000</s></div>
+      <div class="field" style="margin-top:22px"><label>Colour</label><div class="chips"><span class="chip on">Graphite</span><span class="chip">Sand</span><span class="chip">Forest</span></div></div>
+      <div class="field"><label>Storage</label><div class="chips"><span class="chip on">128 GB</span><span class="chip">256 GB</span></div></div>
+      <div class="ctas" style="margin:22px 0"><span class="qty"><span>−</span><span>1</span><span>+</span></span><a class="btn solid" href="#cart">Add to bag</a><a class="btn ghost" href="#checkout">Buy now</a></div>
+      <div class="box"><h4>Delivery</h4><div class="sumr" style="padding:0"><span>Kathmandu Valley · 2 days</span><b>Free with Plus <span style="color:var(--mute);font-weight:500">(Rs. 100 otherwise)</span></b></div></div>
+      <div class="box"><h4>Why this shop is trusted</h4>
+        <div class="kv" style="grid-template-columns:150px 1fr 40px;align-items:center"><dt>Rating</dt><dd><div class="bar"><i style="width:94%"></i></div></dd><dd>4.7</dd><dt>Delivered on time</dt><dd><div class="bar"><i style="width:97%"></i></div></dd><dd>97%</dd><dt>Cancellations</dt><dd><div class="bar"><i style="width:12%"></i></div></dd><dd>1.2%</dd><dt>Reply time</dt><dd><div class="bar"><i style="width:88%"></i></div></dd><dd>14 min</dd></div></div>
+    </div>
+  </div>
+  <div class="note dk" style="margin-top:34px;align-items:center"><b>Compare</b><span style="display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap;align-items:center"><span><b style="color:var(--ivory);font-size:16px;letter-spacing:0;text-transform:none">4 shops sell this phone, from Rs. 27,200.</b> See which offer is best for you, and why.</span><a class="btn solid sm" href="#compare">Compare sellers</a></span></div>
+  <div class="two d" style="margin-top:34px">
+    <div><h3 class="sh">Specifications</h3><div class="tw"><table class="tbl" style="min-width:0"><tr><td>Brand</td><td>Sample</td></tr><tr><td>Model</td><td>Phone X</td></tr><tr><td>RAM</td><td>8 GB</td></tr><tr><td>Storage</td><td>128 GB</td></tr><tr><td>Battery</td><td>5000 mAh</td></tr><tr><td>Camera</td><td>50 MP</td></tr></table></div></div>
+    <div><h3 class="sh">Reviews</h3><div class="box"><div class="tag-r"><span class="rate"><svg class="i"><use href="#i-star"/></svg>4.7</span><span>Verified buyers only</span></div><p style="margin:14px 0 0;font-size:15px">“Arrived in two days and matched the description. Battery lasts a full day.” <span style="color:var(--mute)">· Anita S., Lalitpur</span></p><p style="margin:14px 0 0;font-size:15px">“Shop answered my question within minutes.” <span style="color:var(--mute)">· Bikash T., Kathmandu</span></p></div></div>
+  </div>
+  <h3 class="sh" style="margin-top:44px">You may also like <small style="font:600 14px var(--sans);color:var(--mute)">because you viewed phones</small></h3>
+  <div class="fgrid" data-cards="mixed4"></div>
+</div></section>
+
+<!-- C4 compare -->
+<section class="scr" id="s-compare" data-chrome="site" data-title="Compare sellers" data-code="C4" data-role="Customer" data-route="/products/:slug/compare" data-comp="NeedsPanel, RankSwitch, BestPickBanner, OfferTable, AlternativesMatrix" data-api="GET /api/products/:slug/compare/?budget=&min_ram=&rank=" data-algo="Offer comparison and best pick · alternatives by cosine similarity">
+<div class="wrap pg">
+  <div class="crumb">Electronics / Mobile phones / <b>Compare sellers</b></div>
+  <div class="hdrline"><h1 class="pt" style="margin:0">Sample Phone X <em>offers</em></h1><span style="color:var(--mute);font-weight:600">8 GB RAM · 128 GB · 4 sellers</span></div>
+  <div class="box" style="display:flex;gap:28px 40px;flex-wrap:wrap;align-items:flex-end"><div class="field" style="margin:0"><label>Budget</label><div class="chips"><span class="chip">Under Rs. 25,000</span><span class="chip on">Under Rs. 30,000</span><span class="chip">Any</span></div></div><div class="field" style="margin:0"><label>Minimum RAM</label><div class="chips"><span class="chip">4 GB</span><span class="chip on">8 GB</span><span class="chip">12 GB</span></div></div><div class="field" style="margin:0"><label>Rank by</label><span class="seg"><span>Cheapest</span><span class="on">Balanced</span><span>Most trusted</span></span></div></div>
+  <div class="note dk" style="margin-top:16px"><b>Best overall</b><span><b style="color:var(--ivory);font-size:17px;letter-spacing:0;text-transform:none">Sample Gadget House, Rs. 28,500.</b> Rs. 1,300 more than the cheapest, but its Trust Score is 19 points higher, its rating is 0.5 higher, and delivery is free for Plus members. It meets both of your needs.</span></div>
+  <div class="tw"><table class="tbl"><tr><th>Seller</th><th class="n">Price</th><th>Trust</th><th class="n">Rating</th><th>Delivery</th><th class="n">Feature fit</th><th class="n">Score</th><th></th></tr>
+    <tr class="hl"><td><b>Sample Gadget House</b><br><span class="st f">Best overall</span></td><td class="n"><b>Rs. 28,500</b></td><td><span class="tsc g"><i>91</i></span></td><td class="n">4.7</td><td>2 days · free with Plus</td><td class="n">100%</td><td class="n"><b>88</b></td><td><a class="btn solid sm" href="#cart">Choose</a></td></tr>
+    <tr><td><b>Sample Tech Bazaar</b><br><span class="st g">Most trusted</span></td><td class="n">Rs. 29,900</td><td><span class="tsc g"><i>96</i></span></td><td class="n">4.8</td><td>2 days · Rs. 100</td><td class="n">100%</td><td class="n">84</td><td><a class="btn ghost sm" href="#cart">Choose</a></td></tr>
+    <tr><td><b>Sample Mobile Corner</b><br><span class="st a">Cheapest</span></td><td class="n">Rs. 27,200</td><td><span class="tsc a"><i>72</i></span></td><td class="n">4.2</td><td>3 days · Rs. 100</td><td class="n">100%</td><td class="n">76</td><td><a class="btn ghost sm" href="#cart">Choose</a></td></tr>
+    <tr style="color:var(--mute)"><td><b>Sample Phone Deals</b><br><span class="st r">Not eligible for best pick</span></td><td class="n">Rs. 25,900</td><td><span class="tsc r"><i>48</i></span></td><td class="n">3.6</td><td>5 days · Rs. 150</td><td class="n">100%</td><td class="n">52</td><td><a class="btn ghost sm" href="#cart">Choose</a></td></tr></table></div>
+  <p style="font-size:13px;color:var(--mute);margin:8px 0 0">Shops with a Trust Score below 60 are shown but are never the best pick.</p>
+  <h3 class="sh" style="margin-top:42px">Similar products to consider</h3>
+  <div class="tw"><table class="tbl"><tr><th>Specification</th><th>Sample Phone X</th><th>Alternative A<br><span style="text-transform:none;letter-spacing:0;color:#2d5a3d">Better battery for Rs. 1,500 more</span></th><th>Alternative B<br><span style="text-transform:none;letter-spacing:0;color:#86580f">Rs. 3,000 cheaper, less storage</span></th></tr>
+    <tr><td><b>Price</b></td><td>Rs. 28,500</td><td>Rs. 30,000</td><td>Rs. 25,500</td></tr><tr><td><b>RAM</b></td><td>8 GB</td><td>8 GB</td><td>8 GB</td></tr><tr><td><b>Storage</b></td><td>128 GB</td><td>128 GB</td><td class="hl" style="background:#F6EAC8"><b>64 GB</b></td></tr><tr><td><b>Battery</b></td><td>5000 mAh</td><td class="hl" style="background:#DCEBDD"><b>6000 mAh</b></td><td>5000 mAh</td></tr><tr><td><b>Feature similarity</b></td><td>Reference</td><td><b>94%</b></td><td><b>89%</b></td></tr></table></div>
+</div></section>
+
+<!-- C5 cart -->
+<section class="scr" id="s-cart" data-chrome="site" data-title="Cart" data-code="C5" data-role="Customer" data-route="/cart" data-comp="VendorGroup, CartLine, QtyStepper, CouponField, OrderSummary" data-api="GET/PATCH/DELETE /api/cart/ · POST /api/cart/coupon/" data-algo="Plus free-delivery rule">
+<div class="wrap pg">
+  <div class="crumb">Home / <b>Your bag</b></div>
+  <h1 class="pt">Your bag <em>(3)</em></h1>
+  <div class="two b">
+    <div>
+      <div class="vgroup"><div class="vh"><span>Patan Loom Co. <span class="tsc g" style="margin-left:10px"><i>94</i></span></span><span class="st g">Free delivery with Plus</span></div>
+        <div class="li"><div class="ph t3"></div><div><b>Dhaka-weave stole, charcoal and rust</b><small>Colour: charcoal · Handwoven</small></div><span class="qty"><span>−</span><span>1</span><span>+</span></span><b>Rs. 4,800</b></div>
+        <div class="li"><div class="ph t6"></div><div><b>Cotton kurta, indigo</b><small>Size M</small></div><span class="qty"><span>−</span><span>1</span><span>+</span></span><b>Rs. 1,450</b></div></div>
+      <div class="vgroup"><div class="vh"><span>Ilam Leaf Co. <span class="tsc g" style="margin-left:10px"><i>89</i></span></span><span class="st n">Delivery Rs. 100</span></div>
+        <div class="li"><div class="ph t5"></div><div><b>Ilam first-flush orthodox tea, 250 g</b><small>Ships in 1 day</small></div><span class="qty"><span>−</span><span>2</span><span>+</span></span><b>Rs. 1,780</b></div></div>
+    </div>
+    <aside class="box" style="position:sticky;top:20px"><h4>Order summary</h4>
+      <div class="sumr"><span>Subtotal</span><b>Rs. 8,030</b></div><div class="sumr"><span>Delivery (2 shops)</span><b>Rs. 100</b></div><div class="sumr"><span>Plus member saving</span><b style="color:#2d5a3d">− Rs. 100</b></div>
+      <div class="row2" style="grid-template-columns:1fr auto;margin:14px 0"><input class="inp" placeholder="Coupon code (for example PLUS10)" aria-label="Coupon code"><button class="btn dark sm">Apply</button></div>
+      <div class="sumr tot"><span>Total</span><span>Rs. 8,030</span></div>
+      <a class="btn solid full" href="#checkout" style="margin-top:18px">Go to checkout</a>
+      <p style="font-size:13px;color:var(--mute);margin:12px 0 0">Orders from different shops are packed and sent separately. You pay once.</p></aside>
+  </div>
+</div></section>
+
+<!-- C6 checkout -->
+<section class="scr" id="s-checkout" data-chrome="site" data-title="Checkout" data-code="C6" data-role="Customer" data-route="/checkout" data-comp="StepBar, AddressForm, PaymentOptions, OrderSummary" data-api="POST /api/orders/ · POST /api/payments/khalti/initiate/ · POST /api/payments/esewa/initiate/" data-algo="Payments (Khalti and eSewa sandbox, COD)">
+<div class="wrap pg">
+  <div class="crumb">Home / Bag / <b>Checkout</b></div>
+  <div class="steps"><div class="done"><small>01</small>Bag</div><div class="on"><small>02</small>Delivery and payment</div><div><small>03</small>Confirmation</div><div></div></div>
+  <div class="two b">
+    <div>
+      <h3 class="sh">Delivery address</h3>
+      <div class="row2"><div class="field"><label for="ck1">Full name</label><input class="inp" id="ck1" value="Dibash Giri"></div><div class="field"><label for="ck2">Mobile number</label><input class="inp" id="ck2" placeholder="98XXXXXXXX"></div></div>
+      <div class="row3"><div class="field"><label for="ck3">Province</label><select class="inp" id="ck3"><option>Bagmati</option></select></div><div class="field"><label for="ck4">District</label><select class="inp" id="ck4"><option>Kathmandu</option></select></div><div class="field"><label for="ck5">Municipality</label><select class="inp" id="ck5"><option>Kathmandu Metropolitan</option></select></div></div>
+      <div class="row2"><div class="field"><label for="ck6">Ward and tole</label><input class="inp" id="ck6" placeholder="Ward 14, Kalanki"></div><div class="field"><label for="ck7">Landmark (optional)</label><input class="inp" id="ck7" placeholder="Near the bus park"></div></div>
+      <h3 class="sh" style="margin-top:30px">Payment</h3>
+      <div class="opt on"><span class="rd"></span><div><b>Khalti</b><small>Pay with your Khalti wallet or linked bank</small></div><span class="st n">Test mode</span></div>
+      <div class="opt"><span class="rd"></span><div><b>eSewa</b><small>Pay with your eSewa wallet</small></div><span class="st n">Test mode</span></div>
+      <div class="opt"><span class="rd"></span><div><b>Cash on delivery</b><small>Pay the delivery person when your order arrives</small></div></div>
+    </div>
+    <aside class="box"><h4>Your order</h4><div class="sumr"><span>Patan Loom Co. · 2 items</span><b>Rs. 6,250</b></div><div class="sumr"><span>Ilam Leaf Co. · 1 item</span><b>Rs. 1,780</b></div><div class="sumr"><span>Delivery</span><b>Free with Plus</b></div><div class="sumr tot"><span>Total</span><span>Rs. 8,030</span></div><a class="btn solid full" href="#confirm" style="margin-top:18px">Pay Rs. 8,030</a><div class="note" style="margin:16px 0 0"><b>Plus</b><span>Your order is processed first by each shop.</span></div></aside>
+  </div>
+</div></section>
+
+<!-- C7 confirm -->
+<section class="scr" id="s-confirm" data-chrome="site" data-title="Order tracking" data-code="C7" data-role="Customer" data-route="/orders/:id" data-comp="StatusTimeline, OrderLines, PaymentInfo, CancelButton, ReviewPrompt" data-api="GET /api/orders/:id/ · POST /api/orders/:id/cancel/" data-algo="Order status: Placed, Packed, Shipped, Delivered, Cancelled">
+<div class="wrap pg">
+  <div class="crumb">Account / Orders / <b>SB-20481</b></div>
+  <div class="hdrline"><h1 class="pt" style="margin:0">Order placed. <em>Thank you.</em></h1><span class="st t">Plus · priority</span></div>
+  <div class="box"><div class="ftl"><div class="d">Placed<small>22 Dec, 4:21 pm</small></div><div class="d">Packed<small>22 Dec, 5:02 pm</small></div><div>Shipped<small>Expected 23 Dec</small></div><div>Delivered<small>Expected 24 Dec</small></div></div></div>
+  <div class="two b" style="margin-top:22px">
+    <div><div class="vgroup"><div class="vh"><span>Patan Loom Co.</span><span class="st g">Packed</span></div><div class="li"><div class="ph t3"></div><div><b>Dhaka-weave stole, charcoal and rust</b><small>Qty 1</small></div><span></span><b>Rs. 4,800</b></div><div class="li"><div class="ph t6"></div><div><b>Cotton kurta, indigo</b><small>Qty 1 · Size M</small></div><span></span><b>Rs. 1,450</b></div></div>
+      <div class="vgroup"><div class="vh"><span>Ilam Leaf Co.</span><span class="st n">Placed</span></div><div class="li"><div class="ph t5"></div><div><b>Ilam first-flush orthodox tea, 250 g</b><small>Qty 2</small></div><span></span><b>Rs. 1,780</b></div></div></div>
+    <aside><div class="box"><h4>Payment</h4><dl class="kv"><dt>Method</dt><dd>Khalti</dd><dt>Status</dt><dd>Paid</dd><dt>Total</dt><dd>Rs. 8,030</dd></dl></div><div class="box"><h4>Deliver to</h4><p style="margin:0;font-size:15px">Dibash Giri · 98XXXXXXXX<br>Ward 14, Kalanki, Kathmandu</p></div><button class="btn ghost full" style="margin-top:16px">Cancel the unpacked order</button><p style="font-size:13px;color:var(--mute);margin:8px 0 0">You can cancel a shop's order until it is packed.</p></aside>
+  </div>
+</div></section>
+
+<!-- C8 plus -->
+<section class="scr" id="s-plus" data-chrome="site" data-title="Plus membership" data-code="C8" data-role="Customer" data-route="/plus" data-comp="PlanChooser, BenefitList, TrialCTA, Faq" data-api="GET /api/plus/plans/ · POST /api/plus/subscribe/ · POST /api/plus/cancel/" data-algo="Membership lifecycle: trial → paid → automatic return to Free">
+<div style="background:var(--forest);color:var(--ivory)"><div class="wrap" style="padding-top:64px;padding-bottom:64px;display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:clamp(24px,5vw,80px);align-items:end" >
+  <div><span class="eyebrow" style="color:var(--sand)"><b>Plus</b>Membership</span><h1 class="pt" style="font-size:clamp(52px,7.4vw,112px);margin:18px 0 20px;color:var(--ivory)">Free delivery, <em style="color:var(--terra-lt)">every</em> order.</h1><p style="font-size:18px;max-width:44ch;color:#d9d6c9;margin:0 0 28px">Try Plus for 7 days. Then pay monthly or yearly. Cancel any time, and your account goes back to Free on its own.</p><a class="btn solid" href="#plus">Start 7-day free trial</a></div>
+  <div class="ph t1" style="aspect-ratio:5/4" data-shot="PHOTO · Parcel on a doorstep, evening light"></div></div></div>
+<div class="wrap pg">
+  <div class="two d"><div><h3 class="sh">Choose your plan</h3>
+    <div class="opt on"><span class="rd"></span><div><b>Yearly</b><small>Two months free</small></div><b>Rs. 2,500 / year</b></div>
+    <div class="opt"><span class="rd"></span><div><b>Monthly</b><small>Cancel any time</small></div><b>Rs. 250 / month</b></div>
+    <p style="font-size:12.5px;color:var(--mute)">Example prices. Admins can change plan prices.</p></div>
+    <div><h3 class="sh">What you get</h3><ul class="lst"><li>Free delivery on every order<span>All shops</span></li><li>Member coupons, such as PLUS10<span>Every month</span></li><li>Priority order processing<span>Packed first</span></li><li>Trial, then your choice<span>7 days free</span></li></ul></div></div>
+  <h3 class="sh" style="margin-top:46px">Questions</h3><div class="faq"><div>What happens when my trial ends?<span>+</span></div><div>Can I cancel before I am charged?<span>+</span></div><div>What does priority processing mean?<span>+</span></div></div>
+</div></section>
+
+<!-- C9 login -->
+<section class="scr" id="s-login" data-title="Log in and sign up" data-code="C9" data-role="All roles" data-route="/login · /signup" data-comp="AuthSplit, RoleChoice, Field" data-api="POST /api/auth/login/ · POST /api/auth/register/ · POST /api/auth/refresh/" data-algo="JWT authentication, role-based redirect">
+<div class="split"><div class="lft"><div class="logo"><svg viewBox="0 0 34 34" aria-hidden="true"><rect width="34" height="34" fill="#F4F1E9"/><path d="M34 0v34H0Z" fill="#AE563C"/><path d="M8 25V9h8l10 16h0" fill="none" stroke="#20251F" stroke-width="2.2"/></svg><span><span class="w" style="color:var(--ivory)">SBMVS</span></span></div><h2 class="pt">Every shop with a <em style="color:var(--terra-lt)">record</em> you can read.</h2><p style="color:#cfcbbd;max-width:38ch;margin:0">Sign in to save products, compare sellers and track your orders from many shops in one place.</p></div>
+  <div class="rgt"><div class="tabs2"><span class="on">Log in</span><span>Sign up</span></div><h3 class="sh" style="font-size:40px">Welcome back</h3>
+    <div class="field"><label for="lg1">Email or mobile</label><input class="inp" id="lg1" placeholder="you@example.com"></div><div class="field"><label for="lg2">Password</label><input class="inp" id="lg2" type="password" value="password"></div>
+    <div class="hdrline" style="margin-bottom:22px"><label style="font-size:14px"><input type="checkbox" checked> Keep me signed in</label><u style="font-size:14px">Forgot password?</u></div><a class="btn solid full" href="#home">Log in</a>
+    <p style="margin:26px 0 12px;font:800 11.5px var(--sans);letter-spacing:.1em;text-transform:uppercase;color:var(--mute)">On sign up, choose your role</p><div class="chips"><span class="chip on">I want to shop</span><span class="chip">I want to sell</span></div></div></div></section>
+
+<!-- C10 orders -->
+<section class="scr" id="s-orders" data-chrome="site" data-title="My account and orders" data-code="C10" data-role="Customer" data-route="/account/orders · /account/wishlist" data-comp="AccountNav, OrderList, PlusStatusCard, WishlistGrid" data-api="GET /api/orders/ · GET/DELETE /api/wishlist/" data-algo="—">
+<div class="wrap pg"><div class="crumb">Home / <b>Account</b></div><h1 class="pt">Hello, <em>Dibash</em></h1>
+  <div class="two a"><aside><div class="box"><ul class="lst"><li class="on">Orders<span>6</span></li><li>Wishlist<span>4</span></li><li>Addresses<span>2</span></li><li>Plus membership</li><li>Profile</li></ul></div><div class="box" style="background:var(--forest);color:var(--ivory);border-color:var(--forest)"><h4 style="color:var(--sand)">Plus</h4><b style="font:400 28px var(--serif)">Trial: 5 days left</b><p style="font-size:14px;color:#cfcbbd;margin:8px 0 14px">Then Rs. 250 a month. Cancel any time.</p><a class="btn solid sm" href="#plus">Manage</a></div></aside>
+  <div><div class="tabs2"><span class="on">All</span><span>Active</span><span>Delivered</span><span>Cancelled</span></div>
+    <div class="tw"><table class="tbl"><tr><th>Order</th><th>Date</th><th>Shops</th><th class="n">Total</th><th>Status</th><th></th></tr>
+      <tr><td><b>SB-20481</b></td><td>22 Dec</td><td>Patan Loom Co., Ilam Leaf Co.</td><td class="n">Rs. 8,030</td><td><span class="st g">Packed</span></td><td><a href="#confirm"><u>Track</u></a></td></tr>
+      <tr><td><b>SB-20377</b></td><td>14 Dec</td><td>Boudha Brass</td><td class="n">Rs. 3,650</td><td><span class="st f">Delivered</span></td><td><u>Review</u></td></tr>
+      <tr><td><b>SB-20290</b></td><td>2 Dec</td><td>Himal Trail Supply</td><td class="n">Rs. 5,900</td><td><span class="st f">Delivered</span></td><td><u>Review</u></td></tr>
+      <tr><td><b>SB-20144</b></td><td>21 Nov</td><td>Kopan Knits</td><td class="n">Rs. 1,250</td><td><span class="st r">Cancelled</span></td><td></td></tr></table></div></div></div></div></section>
+
+<!-- C11 store -->
+<section class="scr" id="s-store" data-chrome="site" data-title="Vendor storefront" data-code="C11" data-role="Customer" data-route="/stores/:slug" data-comp="StoreHeader, TrustBreakdown, ProductGrid, ReviewSummary" data-api="GET /api/stores/:slug/ · GET /api/stores/:slug/products/" data-algo="Vendor Trust Score (breakdown)">
+<div style="background:var(--white);border-bottom:1px solid var(--line)"><div class="wrap" style="padding-top:40px;padding-bottom:40px;display:grid;grid-template-columns:auto minmax(0,1.2fr) minmax(0,1fr);gap:clamp(20px,4vw,56px);align-items:center">
+  <div class="mono m1" style="width:120px;height:120px;font-size:50px">PL</div>
+  <div><span class="eyebrow"><b>Fashion and textiles</b>Patan, Lalitpur</span><h1 class="pt" style="margin:12px 0 10px">Patan Loom Co.</h1><p style="margin:0 0 18px;color:#3b4239;max-width:46ch">Dhaka weavers in Patan selling stoles, topi and table linen directly. Approved seller since 2026.</p><span class="chips"><span class="chip on">Follow store</span><span class="chip">Message</span></span></div>
+  <div class="box"><h4>Trust Score</h4><div style="display:flex;gap:20px;align-items:center"><span class="big" style="color:#2d5a3d">94</span><div style="flex:1"><div class="kv" style="grid-template-columns:100px 1fr 44px;align-items:center;gap:8px 10px;font-size:13.5px"><dt>Rating</dt><dd><div class="bar"><i style="width:96%"></i></div></dd><dd>4.9</dd><dt>On time</dt><dd><div class="bar"><i style="width:98%"></i></div></dd><dd>98%</dd><dt>Cancels</dt><dd><div class="bar"><i style="width:8%"></i></div></dd><dd>0.8%</dd><dt>Reply</dt><dd><div class="bar"><i style="width:92%"></i></div></dd><dd>9 min</dd></div></div></div></div></div></div>
+<div class="wrap pg"><div class="hdrline"><h3 class="sh" style="margin:0">All products <small style="font:600 14px var(--sans);color:var(--mute)">42 items</small></h3><span class="seg"><span class="on">Newest</span><span>Price</span><span>Top rated</span></span></div><div class="fgrid" data-cards="loom"></div></div></section>
+<!-- V1 apply -->
+<section class="scr" id="s-vapply" data-chrome="site" data-title="Apply to sell" data-code="V1" data-role="Vendor" data-route="/vendor/apply" data-comp="StepBar, ShopForm, DocumentUpload, PlanChooser, SubmitBar" data-api="POST /api/vendors/apply/ · GET /api/vendor-plans/" data-algo="Vendor subscription (optional module, confirm with supervisor)">
+<div class="wrap pg"><div class="crumb">Sell on SBMVS / <b>Apply</b></div><h1 class="pt">Open your <em>store</em></h1>
+  <div class="steps"><div class="done"><small>01</small>Shop details</div><div class="on"><small>02</small>Documents and plan</div><div><small>03</small>Review by our team</div><div><small>04</small>Start selling</div></div>
+  <div class="two b"><div>
+    <h3 class="sh">Shop details</h3><div class="row2"><div class="field"><label for="va1">Shop name</label><input class="inp" id="va1" value="Patan Loom Co."></div><div class="field"><label for="va2">Main category</label><select class="inp" id="va2"><option>Fashion and clothing</option></select></div></div>
+    <div class="field"><label for="va3">About your shop</label><textarea class="inp" id="va3">Dhaka weavers in Patan selling stoles, topi and table linen directly.</textarea></div>
+    <div class="row2"><div class="field"><label for="va4">Business PAN or registration no.</label><input class="inp" id="va4" placeholder="9-digit PAN"></div><div class="field"><label for="va5">Contact mobile</label><input class="inp" id="va5" placeholder="98XXXXXXXX"></div></div>
+    <div class="row2"><div class="dz">Upload logo<br><small>PNG or JPG, square</small></div><div class="dz">Upload registration document<br><small>PDF or photo</small></div></div>
+    <h3 class="sh" style="margin-top:30px">Choose a plan</h3>
+    <div class="opt on"><span class="rd"></span><div><b>Yearly</b><small>Two months free, up to 500 listings</small></div><b>Rs. 15,000 / year</b></div><div class="opt"><span class="rd"></span><div><b>Monthly</b><small>Cancel any time, up to 500 listings</small></div><b>Rs. 1,500 / month</b></div><p style="font-size:12.5px;color:var(--mute)">Example prices, set by the admin.</p></div>
+    <aside class="box"><h4>What happens next</h4><ul class="lst"><li>Our team reviews your shop<span>1 to 2 days</span></li><li>You pay the plan fee<span>after approval</span></li><li>You list products<span>same day</span></li></ul><a class="btn solid full" href="#vdash" style="margin-top:18px">Submit for approval</a></aside></div></div></section>
+
+<!-- V2 dashboard -->
+<section class="scr" id="s-vdash" data-title="Vendor dashboard" data-code="V2" data-role="Vendor" data-route="/vendor" data-comp="DashShell, StatStrip, OrderQueue, TrustSummary, LowStock" data-api="GET /api/vendor/summary/ · GET /api/vendor/orders/?status=placed" data-algo="Vendor Trust Score · Plus-first order sorting">
+<div class="dash" data-nav="vendor:Overview"><div class="dn"></div><div class="dm">
+  <div class="top2"><div><span class="eyebrow">Patan Loom Co.</span><h1>Good morning, <em>Sita</em></h1></div><span class="st g">Yearly plan · 214 days left</span></div>
+  <div class="stats"><div><small>Sales this month</small><b>Rs. 84,200</b></div><div><small>Orders to pack</small><b>7<i>3 Plus</i></b></div><div><small>Trust Score</small><b>94<i>Excellent</i></b></div><div><small>Rating</small><b>4.9<i>182 reviews</i></b></div></div>
+  <div class="dgrid"><div><h3 class="sh" style="font-size:26px">Orders to pack</h3><div class="tw"><table class="tbl" style="min-width:560px"><tr><th>Order</th><th>Items</th><th class="n">Total</th><th></th></tr>
+    <tr><td><b>SB-20481</b> <span class="st t">Plus</span></td><td>Stole, kurta</td><td class="n">Rs. 6,250</td><td><button class="btn dark sm">Mark packed</button></td></tr>
+    <tr><td><b>SB-20479</b> <span class="st t">Plus</span></td><td>Table linen set</td><td class="n">Rs. 3,900</td><td><button class="btn dark sm">Mark packed</button></td></tr>
+    <tr><td><b>SB-20474</b></td><td>Dhaka topi ×2</td><td class="n">Rs. 1,800</td><td><button class="btn ghost sm">Mark packed</button></td></tr></table></div><p style="font-size:13px;color:var(--mute)">Plus orders are listed first and should be packed first.</p></div>
+    <div><h3 class="sh" style="font-size:26px">Trust Score</h3><div class="box"><div class="kv" style="grid-template-columns:110px 1fr 44px;align-items:center"><dt>Rating</dt><dd><div class="bar"><i style="width:96%"></i></div></dd><dd>4.9</dd><dt>On time</dt><dd><div class="bar"><i style="width:98%"></i></div></dd><dd>98%</dd><dt>Cancels</dt><dd><div class="bar"><i style="width:8%"></i></div></dd><dd>0.8%</dd><dt>Reply</dt><dd><div class="bar"><i style="width:92%"></i></div></dd><dd>9 min</dd></div><a href="#vtrust" class="link" style="margin-top:16px">How it is calculated</a></div>
+    <div class="note" style="margin-top:16px"><b>Low stock</b><span>Dhaka topi, black: 3 left</span></div></div></div></div></div></section>
+
+<!-- V3 products -->
+<section class="scr" id="s-vproducts" data-title="Vendor products" data-code="V3" data-role="Vendor" data-route="/vendor/products" data-comp="DashShell, DataTable, StatusChip, RowActions" data-api="GET /api/vendor/products/ · PATCH /api/vendor/products/:id/" data-algo="Naive Bayes flag shown as chip">
+<div class="dash" data-nav="vendor:Products"><div class="dn"></div><div class="dm">
+  <div class="top2"><h1>Products</h1><a class="btn solid sm" href="#vadd">Add product</a></div>
+  <div class="tabs2"><span class="on">All 42</span><span>Active 38</span><span>Draft 3</span><span>Flagged 1</span></div>
+  <div class="tw"><table class="tbl"><tr><th></th><th>Product</th><th>Category</th><th class="n">Price</th><th class="n">Stock</th><th>Status</th><th></th></tr>
+    <tr><td><div class="ph t3" style="width:44px;height:54px"></div></td><td><b>Dhaka-weave stole, charcoal and rust</b></td><td>Fashion</td><td class="n">Rs. 4,800</td><td class="n">24</td><td><span class="st g">Active</span></td><td><u>Edit</u></td></tr>
+    <tr><td><div class="ph t6" style="width:44px;height:54px"></div></td><td><b>Cotton kurta, indigo</b></td><td>Fashion</td><td class="n">Rs. 1,450</td><td class="n">60</td><td><span class="st g">Active</span></td><td><u>Edit</u></td></tr>
+    <tr><td><div class="ph t8" style="width:44px;height:54px"></div></td><td><b>Dhaka topi, black</b></td><td>Accessories</td><td class="n">Rs. 900</td><td class="n" style="color:#a3342a">3</td><td><span class="st g">Active</span></td><td><u>Edit</u></td></tr>
+    <tr><td><div class="ph t4" style="width:44px;height:54px"></div></td><td><b>Wooden tray</b></td><td>Fashion</td><td class="n">Rs. 90</td><td class="n">12</td><td><span class="st a">Flagged: category and price</span></td><td><u>Fix</u></td></tr></table></div></div></div></section>
+
+<!-- V4 add product -->
+<section class="scr" id="s-vadd" data-title="Add product" data-code="V4" data-role="Vendor" data-route="/vendor/products/new" data-comp="ProductForm, CategorySuggestion, SpecFields, PriceCheck, MatchPrompt, ImageDrop" data-api="POST /api/vendor/products/ · POST /api/classify/ · GET /api/categories/:id/spec-template/ · GET /api/products/match/" data-algo="Naive Bayes category and price check · Offer matching (join product group)">
+<div class="dash" data-nav="vendor:Products"><div class="dn"></div><div class="dm">
+  <div class="top2"><h1>Add a product</h1><span><button class="btn ghost sm">Save draft</button> <button class="btn solid sm">Publish</button></span></div>
+  <div class="two b"><div>
+    <div class="field"><label for="ap1">Product title</label><input class="inp" id="ap1" value="Sample Phone X, 8 GB RAM, 128 GB"></div>
+    <div class="note"><b>Suggested</b><span>Category: <b style="color:var(--forest);letter-spacing:0;text-transform:none;font-size:14.5px">Mobile phones (91%)</b> · <u>Accept</u> · <u>Choose another</u></span></div>
+    <div class="row2"><div class="field"><label for="ap2">Category</label><select class="inp" id="ap2"><option>Electronics / Mobile phones</option></select></div><div class="field"><label for="ap3">Price (Rs.)</label><input class="inp" id="ap3" value="28,500"></div></div>
+    <div class="note" style="background:#FBEDE9;border-color:#e2b8ae"><b style="color:#a3342a">Check</b><span>Phones in this category are usually Rs. 15,000 to Rs. 45,000. Your price is inside that range.</span></div>
+    <h3 class="sh" style="font-size:24px;margin-top:24px">Specifications <small style="font:600 13px var(--sans);color:var(--mute)">required for comparison</small></h3>
+    <div class="row3"><div class="field"><label for="ap4">Brand</label><input class="inp" id="ap4" value="Sample"></div><div class="field"><label for="ap5">Model</label><input class="inp" id="ap5" value="Phone X"></div><div class="field"><label for="ap6">RAM (GB)</label><input class="inp" id="ap6" value="8"></div></div>
+    <div class="row3"><div class="field"><label for="ap7">Storage (GB)</label><input class="inp" id="ap7" value="128"></div><div class="field"><label for="ap8">Battery (mAh)</label><input class="inp" id="ap8" value="5000"></div><div class="field"><label for="ap9">Camera (MP)</label><input class="inp" id="ap9" value="50"></div></div>
+    <div class="field"><label for="ap10">Description</label><textarea class="inp" id="ap10" style="height:110px">Unlocked dual-SIM phone with a 6.5 inch display.</textarea></div>
+    <div class="row2"><div class="dz">Drop product photos here<br><small>Up to 6 images, 4:5 works best</small></div><div class="row2"><div class="field"><label for="ap11">Stock</label><input class="inp" id="ap11" value="20"></div><div class="field"><label for="ap12">Colour</label><input class="inp" id="ap12" value="Graphite"></div></div></div></div>
+    <aside><div class="box"><h4>Looks like an existing product</h4><p style="margin:0 0 12px;font-size:14.5px"><b>Sample Phone X</b> is already sold by 3 other shops. Match: <b>96%</b></p><ul class="lst"><li>Brand and model<span>same</span></li><li>RAM, storage<span>same</span></li><li>Battery<span>same</span></li></ul><button class="btn solid sm full" style="margin-top:14px">Join this product group</button><p style="font-size:12.5px;color:var(--mute);margin:10px 0 0">Shops in a group appear together on the compare page. Borderline matches are checked by an admin first.</p></div></aside></div></div></div></section>
+
+<!-- V5 orders -->
+<section class="scr" id="s-vorders" data-title="Vendor orders" data-code="V5" data-role="Vendor" data-route="/vendor/orders" data-comp="DashShell, StatusTabs, OrderTable, StatusActions" data-api="GET /api/vendor/orders/ · PATCH /api/vendor/orders/:id/status/" data-algo="Plus orders sort first">
+<div class="dash" data-nav="vendor:Orders"><div class="dn"></div><div class="dm">
+  <div class="top2"><h1>Orders</h1><input class="inp" style="width:260px" placeholder="Search order number" aria-label="Search orders"></div>
+  <div class="tabs2"><span class="on">Placed 7</span><span>Packed 4</span><span>Shipped 9</span><span>Delivered 120</span><span>Cancelled 3</span></div>
+  <div class="tw"><table class="tbl"><tr><th>Order</th><th>Customer</th><th>Items</th><th>Payment</th><th class="n">Total</th><th>Priority</th><th></th></tr>
+    <tr><td><b>SB-20481</b></td><td>Dibash G., Kathmandu</td><td>2</td><td>Khalti · paid</td><td class="n">Rs. 6,250</td><td><span class="st t">Plus</span></td><td><button class="btn dark sm">Mark packed</button></td></tr>
+    <tr><td><b>SB-20479</b></td><td>Anita S., Lalitpur</td><td>1</td><td>eSewa · paid</td><td class="n">Rs. 3,900</td><td><span class="st t">Plus</span></td><td><button class="btn dark sm">Mark packed</button></td></tr>
+    <tr><td><b>SB-20474</b></td><td>Bikash T., Bhaktapur</td><td>2</td><td>Cash on delivery</td><td class="n">Rs. 1,800</td><td><span class="st n">Standard</span></td><td><button class="btn ghost sm">Mark packed</button></td></tr></table></div></div></div></section>
+
+<!-- V6 trust -->
+<section class="scr" id="s-vtrust" data-title="Trust Score detail" data-code="V6" data-role="Vendor" data-route="/vendor/trust-score" data-comp="ScoreHero, ComponentBars, TrendSpark, TipList" data-api="GET /api/vendor/trust-score/" data-algo="Vendor Trust Score (Bayesian average + fulfilment + cancellation + response)">
+<div class="dash" data-nav="vendor:Trust Score"><div class="dn"></div><div class="dm">
+  <div class="top2"><h1>Your Trust Score</h1><span class="st g">Band: 80 and above</span></div>
+  <div class="two c"><div class="box" style="padding:30px"><div style="display:flex;gap:26px;align-items:flex-end"><span class="big" style="color:#2d5a3d">94</span><p style="margin:0 0 8px;color:#3b4239;max-width:30ch">Better than most shops. Customers see this on your store and on compare pages.</p></div>
+    <svg class="spark" viewBox="0 0 400 120" preserveAspectRatio="none" aria-label="Score over 12 weeks"><polyline points="0,90 36,84 72,86 108,70 144,66 180,60 216,52 252,50 288,40 324,34 360,30 400,24" fill="none" stroke="#20251F" stroke-width="2.5"/><circle cx="400" cy="24" r="4" fill="#AE563C"/></svg><small style="color:var(--mute)">Last 12 weeks · sample data</small></div>
+    <div class="box"><h4>What the score is made of</h4><div class="kv" style="grid-template-columns:150px 1fr 70px;align-items:center;gap:14px"><dt>Rating (Bayesian)<br><small>weight 40%</small></dt><dd><div class="bar"><i style="width:96%"></i></div></dd><dd>4.9 / 5</dd><dt>Delivered on time<br><small>weight 30%</small></dt><dd><div class="bar"><i style="width:98%"></i></div></dd><dd>98%</dd><dt>Not cancelled<br><small>weight 15%</small></dt><dd><div class="bar"><i style="width:99%"></i></div></dd><dd>99.2%</dd><dt>Reply speed<br><small>weight 15%</small></dt><dd><div class="bar"><i style="width:92%"></i></div></dd><dd>9 min</dd></div>
+    <p style="font-size:13.5px;color:var(--mute);margin:16px 0 0">Few reviews are pulled toward the marketplace average, so one 5-star review cannot top the list.</p></div></div></div></div></section>
+<!-- A1 dashboard -->
+<section class="scr" id="s-adash" data-title="Admin dashboard" data-code="A1" data-role="Admin" data-route="/admin" data-comp="DashShell, StatStrip, PendingList, FlaggedList, AlgorithmResults" data-api="GET /api/admin/summary/ · GET /api/admin/algorithm-results/" data-algo="All five: evaluation results panel">
+<div class="dash" data-nav="admin:Overview"><div class="dn"></div><div class="dm">
+  <div class="top2"><div><span class="eyebrow">Marketplace admin</span><h1>Overview</h1></div></div>
+  <div class="stats"><div><small>Vendors waiting</small><b>5</b></div><div><small>Active vendors</small><b>128</b></div><div><small>Orders today</small><b>96</b></div><div><small>Plus members</small><b>2,410</b></div></div>
+  <div class="dgrid"><div><h3 class="sh" style="font-size:26px">Needs your decision</h3><div class="tw"><table class="tbl" style="min-width:500px"><tr><th>Item</th><th>Type</th><th></th></tr><tr><td><b>Kopan Knits</b></td><td><span class="st a">Vendor</span></td><td><a href="#avendors"><u>Review</u></a></td></tr><tr><td><b>Sample Phone X: 2 listings</b></td><td><span class="st a">Match</span></td><td><a href="#amatch"><u>Review</u></a></td></tr><tr><td><b>Wooden tray, Rs. 90</b></td><td><span class="st r">Flagged</span></td><td><u>Review</u></td></tr></table></div></div>
+    <div><h3 class="sh" style="font-size:26px">Algorithm results</h3><div class="box"><ul class="lst"><li>Recommender Precision@10<span>run evaluation</span></li><li>Recommender RMSE<span>run evaluation</span></li><li>Search hit rate vs SQL LIKE<span>run evaluation</span></li><li>Best pick vs cheapest<span>run evaluation</span></li><li>Category accuracy<span>run evaluation</span></li></ul><button class="btn dark sm" style="margin-top:14px">Run all evaluations</button><p style="font-size:12.5px;color:var(--mute);margin:10px 0 0">Results are stored for the final report.</p></div></div></div></div></div></section>
+
+<!-- A2 vendors -->
+<section class="scr" id="s-avendors" data-title="Vendor approvals" data-code="A2" data-role="Admin" data-route="/admin/vendors" data-comp="DashShell, MasterDetail, ApplicationView, ApproveRejectBar" data-api="GET /api/admin/vendors/?status= · POST /api/admin/vendors/:id/approve|reject/" data-algo="—">
+<div class="dash" data-nav="admin:Vendors"><div class="dn"></div><div class="dm">
+  <div class="top2"><h1>Vendors</h1></div><div class="tabs2"><span class="on">Waiting 5</span><span>Active 128</span><span>Rejected 9</span></div>
+  <div class="two c"><div class="tw"><table class="tbl" style="min-width:0"><tr><th>Shop</th><th>Category</th><th>Plan</th></tr><tr class="hl"><td><b>Kopan Knits</b></td><td>Fashion</td><td>Yearly</td></tr><tr><td><b>Lokta &amp; Ink</b></td><td>Other</td><td>Monthly</td></tr><tr><td><b>Terai Pressed</b></td><td>Groceries</td><td>Yearly</td></tr></table></div>
+    <div class="box"><h4>Application</h4><h3 class="sh" style="font-size:34px">Kopan Knits</h3><dl class="kv"><dt>Owner</dt><dd>Maya Tamang</dd><dt>PAN</dt><dd>604812345</dd><dt>Mobile</dt><dd>98XXXXXXXX</dd><dt>Plan</dt><dd>Yearly</dd><dt>About</dt><dd>Hand-knit wool hats and scarves made in Kopan.</dd></dl><div class="dz" style="margin:16px 0">Registration document (view)</div><div class="ctas"><button class="btn solid sm">Approve</button><button class="btn ghost sm">Reject with reason</button></div></div></div></div></div></section>
+
+<!-- A3 match -->
+<section class="scr" id="s-amatch" data-title="Match review" data-code="A3" data-role="Admin" data-route="/admin/matches" data-comp="DashShell, PairCompare, ScoreBreakdown, DecisionBar" data-api="GET /api/admin/matches/?status=borderline · POST /api/admin/matches/:id/confirm|split/" data-algo="Offer matching (borderline scores confirmed by a person)">
+<div class="dash" data-nav="admin:Match review"><div class="dn"></div><div class="dm">
+  <div class="top2"><h1>Match review</h1><span class="st a">3 waiting</span></div>
+  <div class="note"><b>Why</b><span>Listings scoring between 60% and 85% are not grouped automatically. Confirm whether they are the same product.</span></div>
+  <div class="two d"><div class="box"><h4>Listing A · Sample Gadget House</h4><div class="ph t4" style="aspect-ratio:16/9"></div><p style="margin:12px 0 0"><b>Sample Phone X, 8 GB / 128 GB</b></p></div><div class="box"><h4>Listing B · Sample Mobile Corner</h4><div class="ph t1" style="aspect-ratio:16/9"></div><p style="margin:12px 0 0"><b>Sample X Phone 128GB (new)</b></p></div></div>
+  <div class="tw" style="margin-top:16px"><table class="tbl"><tr><th>Attribute</th><th>A</th><th>B</th><th class="n">Weight</th><th class="n">Score</th></tr><tr><td>Brand</td><td>Sample</td><td>Sample</td><td class="n">30%</td><td class="n">1.00</td></tr><tr><td>Model</td><td>Phone X</td><td>X Phone</td><td class="n">30%</td><td class="n">0.70</td></tr><tr><td>RAM</td><td>8 GB</td><td>—</td><td class="n">15%</td><td class="n">0.00</td></tr><tr><td>Storage</td><td>128 GB</td><td>128 GB</td><td class="n">15%</td><td class="n">1.00</td></tr><tr><td>Title similarity (TF-IDF)</td><td colspan="2">cosine 0.81</td><td class="n">10%</td><td class="n">0.81</td></tr><tr class="hl"><td><b>Match score</b></td><td colspan="2"></td><td class="n"></td><td class="n"><b>72%</b></td></tr></table></div>
+  <div class="ctas" style="margin-top:18px"><button class="btn solid sm">Same product, group them</button><button class="btn ghost sm">Different products</button><button class="btn ghost sm">Ask vendor to add RAM</button></div></div></div></section>
+
+<!-- A4 plans -->
+<section class="scr" id="s-aplans" data-title="Plans and coupons" data-code="A4" data-role="Admin" data-route="/admin/plans" data-comp="DashShell, PlanEditor, CouponTable" data-api="GET/PATCH /api/admin/plus-plans/ · GET/POST /api/admin/coupons/ · GET/PATCH /api/admin/vendor-plans/" data-algo="Membership lifecycle (prices are data, never hard-coded)">
+<div class="dash" data-nav="admin:Plans and coupons"><div class="dn"></div><div class="dm">
+  <div class="top2"><h1>Plans and coupons</h1></div>
+  <h3 class="sh" style="font-size:26px">Plus membership</h3><div class="tw"><table class="tbl"><tr><th>Plan</th><th class="n">Price (Rs.)</th><th class="n">Trial days</th><th class="n">Length</th><th>Status</th><th></th></tr><tr><td><b>Monthly</b></td><td class="n">250</td><td class="n">7</td><td class="n">30 days</td><td><span class="st g">Active</span></td><td><u>Edit</u></td></tr><tr><td><b>Yearly</b></td><td class="n">2,500</td><td class="n">7</td><td class="n">365 days</td><td><span class="st g">Active</span></td><td><u>Edit</u></td></tr></table></div>
+  <h3 class="sh" style="font-size:26px;margin-top:30px">Vendor plans <span class="st a" style="vertical-align:middle">optional</span></h3><div class="tw"><table class="tbl"><tr><th>Plan</th><th class="n">Price (Rs.)</th><th class="n">Listing limit</th><th>Status</th><th></th></tr><tr><td><b>Monthly</b></td><td class="n">1,500</td><td class="n">500</td><td><span class="st g">Active</span></td><td><u>Edit</u></td></tr><tr><td><b>Yearly</b></td><td class="n">15,000</td><td class="n">500</td><td><span class="st g">Active</span></td><td><u>Edit</u></td></tr></table></div>
+  <div class="hdrline" style="margin-top:30px"><h3 class="sh" style="font-size:26px;margin:0">Coupons</h3><button class="btn solid sm">New coupon</button></div><div class="tw"><table class="tbl"><tr><th>Code</th><th>For</th><th class="n">Discount</th><th>Valid until</th><th>Status</th></tr><tr><td><b>PLUS10</b></td><td>Plus members</td><td class="n">10%</td><td>31 Jan 2027</td><td><span class="st g">Active</span></td></tr><tr><td><b>WELCOME</b></td><td>New customers</td><td class="n">Rs. 200</td><td>31 Dec 2026</td><td><span class="st n">Scheduled</span></td></tr></table></div></div></div></section>
+
+<!-- A5 specs -->
+<section class="scr" id="s-aspecs" data-title="Category spec templates" data-code="A5" data-role="Admin" data-route="/admin/categories/:id/specs" data-comp="DashShell, CategoryTree, SpecFieldTable, WeightInput" data-api="GET/PUT /api/admin/categories/:id/spec-template/" data-algo="Offer comparison: template drives matching weights and feature fit">
+<div class="dash" data-nav="admin:Category specs"><div class="dn"></div><div class="dm">
+  <div class="top2"><h1>Category specs</h1><button class="btn solid sm">Save template</button></div>
+  <div class="two a"><div class="box"><ul class="lst"><li>Fashion</li><li class="on">Electronics</li><li style="padding-left:16px" class="on">Mobile phones</li><li style="padding-left:16px">Audio</li><li>Home and living</li><li>Beauty</li></ul></div>
+    <div><div class="note"><b>Tip</b><span>Brand and model decide whether two listings are the same product, so give them the highest weights. Numeric fields are compared by closeness.</span></div>
+    <div class="tw"><table class="tbl"><tr><th>Field</th><th>Type</th><th>Required</th><th class="n">Match weight</th><th>Used in compare</th></tr><tr><td><b>Brand</b></td><td>Text</td><td>Yes</td><td class="n">30%</td><td>Yes</td></tr><tr><td><b>Model</b></td><td>Text</td><td>Yes</td><td class="n">30%</td><td>Yes</td></tr><tr><td><b>RAM (GB)</b></td><td>Number</td><td>Yes</td><td class="n">15%</td><td>Yes</td></tr><tr><td><b>Storage (GB)</b></td><td>Number</td><td>Yes</td><td class="n">15%</td><td>Yes</td></tr><tr><td><b>Battery (mAh)</b></td><td>Number</td><td>No</td><td class="n">5%</td><td>Yes</td></tr><tr><td><b>Colour</b></td><td>Variant</td><td>No</td><td class="n">0%</td><td>No</td></tr></table></div><button class="btn ghost sm" style="margin-top:14px">Add field</button></div></div></div></div></section>
+
+</div></div>
+<script>(function(){
+  var P={
+    phones:[["Sample Phone X, 8 GB / 128 GB","Sample Gadget House","Rs. 28,500","4.7","t4","Plus · free delivery"],["Sample Phone X, 8 GB / 128 GB","Sample Tech Bazaar","Rs. 29,900","4.8","t1",""],["Sample Phone X, 8 GB / 128 GB","Sample Mobile Corner","Rs. 27,200","4.2","t7",""],["Sample Phone Y, 6 GB / 128 GB","Sample Gadget House","Rs. 21,900","4.5","t4",""],["Wireless earbuds, noise cancelling","Kantipath Electronics","Rs. 2,900","4.6","t2","New"],["Phone case, forest green","Sample Gadget House","Rs. 450","4.4","t8",""],["Fast charger, 33 W","Kantipath Electronics","Rs. 1,200","4.7","t5",""],["Sample Phone Z, 12 GB / 256 GB","Sample Tech Bazaar","Rs. 38,900","4.8","t6",""]],
+    loom:[["Dhaka-weave stole, charcoal and rust","Patan Loom Co.","Rs. 4,800","4.9","t3","Handwoven"],["Cotton kurta, indigo","Patan Loom Co.","Rs. 1,450","4.8","t6",""],["Dhaka topi, black","Patan Loom Co.","Rs. 900","4.9","t8","Handwoven"],["Table linen set, natural","Patan Loom Co.","Rs. 3,900","4.7","t2","New"]]
+  };
+  P.mixed4=[P.phones[4],P.phones[5],P.phones[6],P.phones[3]];
+  function card(p){return '<article class="prod"><div class="ph '+p[4]+'" data-shot="PHOTO · '+p[0]+'"><div class="pi"></div>'+(p[5]?'<span class="badge'+(p[5]==='New'?' t':'')+'">'+p[5]+'</span>':'')+'<button class="wish" aria-pressed="false" aria-label="Save to wishlist"><svg class="i"><use href="#i-heart"/></svg></button><button class="add"><span>Add to bag</span><span>+</span></button></div><div class="meta"><div class="v">'+p[1]+'</div><h3>'+p[0]+'</h3><div class="pr"><span>'+p[2]+'</span><span class="rate"><svg class="i"><use href="#i-star"/></svg>'+p[3]+'</span></div></div></article>'}
+  document.querySelectorAll('[data-cards]').forEach(function(el){el.innerHTML=P[el.dataset.cards].map(card).join('')});
+  // site chrome
+  var hd=document.getElementById('tpl-header').innerHTML, ft=document.getElementById('tpl-footer').innerHTML;
+  document.querySelectorAll('.scr[data-chrome]').forEach(function(s){s.insertAdjacentHTML('afterbegin',hd);s.insertAdjacentHTML('beforeend',ft)});
+  // dashboard nav
+  var NAV={vendor:[["Overview","vdash","i-store"],["Products","vproducts","i-bag"],["Orders","vorders","i-truck"],["Trust Score","vtrust","i-shield"],["Plan","vapply","i-wallet"]],admin:[["Overview","adash","i-store"],["Vendors","avendors","i-user"],["Match review","amatch","i-check"],["Plans and coupons","aplans","i-wallet"],["Category specs","aspecs","i-search"]]};
+  document.querySelectorAll('.dash[data-nav]').forEach(function(d){
+    var k=d.dataset.nav.split(':'),role=k[0],act=k[1];
+    d.querySelector('.dn').innerHTML='<span class="lg">SBMVS<small>'+(role==='admin'?'Admin':'Vendor portal')+'</small></span>'+NAV[role].map(function(n){return '<a href="#'+n[1]+'"'+(n[0]===act?' class="on"':'')+'><svg class="i"><use href="#'+n[2]+'"/></svg>'+n[0]+'</a>'}).join('');
+  });
+  // rail + routing
+  var scrs=[].slice.call(document.querySelectorAll('.scr')),rail=document.getElementById('rail'),groups={Customer:[],Vendor:[],Admin:[]};
+  scrs.forEach(function(s){var r=s.dataset.role==='All roles'?'Customer':s.dataset.role;groups[r].push(s)});
+  rail.innerHTML=Object.keys(groups).map(function(g){return '<h5>'+g+'</h5>'+groups[g].map(function(s){return '<a href="#'+s.id.slice(2)+'" data-id="'+s.id.slice(2)+'"><small>'+s.dataset.code+'</small>'+s.dataset.title+'</a>'}).join('')}).join('');
+  scrs.forEach(function(s){var a=document.createElement('div');a.className='anno';var f=[["Route",s.dataset.route],["Components",s.dataset.comp],["API",s.dataset.api],["Algorithm",s.dataset.algo]];a.innerHTML=f.map(function(x){return '<span><b>'+x[0]+'</b>'+x[1]+'</span>'}).join('');s.parentNode.insertBefore(a,s);s.anno=a});
+  function show(){
+    var id=location.hash.slice(1);if(!document.getElementById('s-'+id))id='home';
+    scrs.forEach(function(s){var on=s.id==='s-'+id;s.classList.toggle('on',on);s.anno.style.display=on?'':'none'});
+    rail.querySelectorAll('a').forEach(function(a){a.classList.toggle('on',a.dataset.id===id)});
+    window.scrollTo(0,0);
+  }
+  addEventListener('hashchange',show);show();
+  // mode
+  var mb=document.querySelectorAll('.mode button');
+  mb.forEach(function(b){b.addEventListener('click',function(){var wf=b.dataset.m==='wf';document.body.classList.toggle('wf',wf);mb.forEach(function(x){x.setAttribute('aria-pressed',String(x===b))})})});
+  // demo interactions
+  document.addEventListener('click',function(e){
+    var w=e.target.closest('.wish');if(w){w.setAttribute('aria-pressed',String(w.getAttribute('aria-pressed')!=='true'))}
+    var a=e.target.closest('.add');if(a){var s=a.firstElementChild;s.textContent='Added to bag';setTimeout(function(){s.textContent='Add to bag'},1400)}
+  });
+})();
+</script>
+</body>
+</html>
