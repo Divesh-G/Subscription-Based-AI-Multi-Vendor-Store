@@ -7,6 +7,7 @@ from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.catalog.models import Category
 from apps.common.permissions import IsAdmin, IsApprovedVendor, IsVendor
 
 from . import services
@@ -33,7 +34,10 @@ class VendorApplyView(APIView):
         return Response({
             "application": MyShopSerializer(shop, context={"request": request}).data if shop else None,
             "can_apply": services.can_apply(request.user),
-            "categories": [{"value": v, "label": l} for v, l in Vendor.MainCategory.choices],
+            "categories": [
+                {"value": c.slug, "label": c.name}
+                for c in Category.objects.filter(parent__isnull=True, is_active=True)
+            ],
         })
 
     def post(self, request):
@@ -72,7 +76,7 @@ class AdminVendorListView(generics.ListAPIView):
     filterset_fields = ["status"]
 
     def get_queryset(self):
-        return Vendor.objects.select_related("user").order_by("applied_at")
+        return Vendor.objects.select_related("user", "main_category").order_by("applied_at")
 
     def list(self, request, *args, **kwargs):
         response = super().list(request, *args, **kwargs)
@@ -88,7 +92,7 @@ class AdminVendorDetailView(generics.RetrieveAPIView):
 
     permission_classes = [IsAdmin]
     serializer_class = AdminVendorDetailSerializer
-    queryset = Vendor.objects.select_related("user", "reviewed_by")
+    queryset = Vendor.objects.select_related("user", "reviewed_by", "main_category")
 
 
 class AdminVendorDocumentView(APIView):

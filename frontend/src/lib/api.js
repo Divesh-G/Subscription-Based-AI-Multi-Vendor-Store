@@ -71,11 +71,16 @@ export async function api(path, { method = 'GET', body, form, auth = true, raw =
   if (body !== undefined) headers['Content-Type'] = 'application/json';
   if (auth && tokens.access()) headers.Authorization = `Bearer ${tokens.access()}`;
 
-  const res = await fetch(`/api${path}`, {
-    method,
-    headers,
-    body: form || (body !== undefined ? JSON.stringify(body) : undefined),
-  });
+  let res;
+  try {
+    res = await fetch(`/api${path}`, {
+      method,
+      headers,
+      body: form || (body !== undefined ? JSON.stringify(body) : undefined),
+    });
+  } catch {
+    throw new ApiError(0, { detail: 'Cannot reach the server. Check that the backend is running.' });
+  }
 
   if (res.status === 401 && auth && !retried && (await refreshAccess())) {
     return api(path, { method, body, form, auth, raw }, true);

@@ -42,7 +42,7 @@ export default function Dashboard() {
             <dt className="text-mute">Approved on</dt><dd className="font-semibold">{new Date(shop.approved_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}</dd>
             <dt className="text-mute">Shop address</dt><dd className="font-semibold">/vendors/{shop.slug}</dd>
           </dl>
-          <p className="mt-4 text-[14px] text-mute">Products, orders and your Trust Score will appear here as they are added.</p>
+          <p className="mt-4 text-[14px] text-mute">Orders and your Trust Score will appear here as they are added.</p>
         </section>
       )}
     </DashShell>

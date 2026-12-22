@@ -1,0 +1,99 @@
+/**
+ * C3 Product detail, Step 3 shell: gallery, price, variants, specs, description.
+ * Add to bag (Step 4), Trust Score (Step 9), compare band (Step 11), reviews (Step 6) come later.
+ */
+import { useEffect, useState } from 'react';
+import { Link, useParams } from 'react-router-dom';
+import Photo from '../../components/Photo.jsx';
+import SiteFooter from '../../components/SiteFooter.jsx';
+import SiteHeader from '../../components/SiteHeader.jsx';
+import { api } from '../../lib/api.js';
+import { rs } from '../../lib/format.js';
+
+export default function Product() {
+  const { slug } = useParams();
+  const [p, setP] = useState(null);
+  const [error, setError] = useState('');
+  const [active, setActive] = useState(0);
+  const [choice, setChoice] = useState({});
+
+  useEffect(() => {
+    setP(null);
+    setActive(0);
+    api(`/products/${slug}/`, { auth: false }).then(setP).catch((e) => setError(e.status === 404 ? 'This product is not available.' : e.message));
+  }, [slug]);
+
+  if (error) return (<><SiteHeader /><main className="mx-auto max-w-6xl px-6 py-20"><h1 className="page-title">{error}</h1><Link to="/search" className="btn btn-ghost mt-8">Browse products</Link></main></>);
+  if (!p) return (<><SiteHeader /><p className="mx-auto max-w-6xl px-6 py-20 text-mute">Loading…</p></>);
+
+  const images = p.images.length ? p.images : [{ id: 0, url: null }];
+  const off = p.mrp && Number(p.mrp) > Number(p.price) ? Math.round((1 - p.price / p.mrp) * 100) : 0;
+
+  return (
+    <>
+      <SiteHeader />
+      <main className="mx-auto max-w-6xl px-6 pb-20 pt-6">
+        <nav aria-label="Breadcrumb" className="mb-6 text-[13px] text-mute">
+          {p.category.parent && <><Link to={`/search?category=${p.category.parent.slug}`} className="hover:underline">{p.category.parent.name}</Link> / </>}
+          <Link to={`/search?category=${p.category.slug}`} className="hover:underline">{p.category.name}</Link> / <b className="font-bold text-forest">{p.title}</b>
+        </nav>
+        <div className="grid items-start gap-[clamp(28px,5vw,64px)] lg:grid-cols-[1.1fr_1fr]">
+          <div className={`grid gap-3 ${images.length > 1 ? 'grid-cols-[64px_1fr]' : ''}`}>
+            {images.length > 1 && (
+            <div className="grid content-start gap-2.5">
+              {images.map((img, i) => (
+                <button key={img.id} type="button" onClick={() => setActive(i)} aria-label={`Photo ${i + 1}`} aria-pressed={i === active} className={`border-[1.5px] ${i === active ? 'border-forest' : 'border-transparent'}`}>
+                  <Photo src={img.url} alt="" ratio="aspect-square" />
+                </button>
+              ))}
+            </div>
+            )}
+            <Photo src={images[active].url} alt={p.title} caption={p.title} />
+          </div>
+
+          <div>
+            <p className="eyebrow">{p.vendor.shop_name}</p>
+            <h1 className="mt-3 font-serif text-[clamp(34px,3.6vw,48px)] leading-[1.02] tracking-[-.015em]">{p.title}</h1>
+            <p className="mt-5 font-serif text-[44px] leading-none tracking-[-.02em]">
+              {rs(p.price)}
+              {off > 0 && <><s className="ml-3 font-sans text-[17px] text-mute">{rs(p.mrp)}</s><span className="ml-2 font-sans text-[14px] font-bold text-terra">{off}% off</span></>}
+            </p>
+            <p className={`mt-3 text-[14px] font-semibold ${p.stock > 0 ? 'text-good' : 'text-bad'}`}>{p.stock > 0 ? (p.stock <= 5 ? `Only ${p.stock} left` : 'In stock') : 'Out of stock'}</p>
+
+            {p.variants.map((v) => (
+              <fieldset key={v.key} className="mt-6">
+                <legend className="field-label mb-2">{v.label}{choice[v.key] && <span className="ml-2 normal-case tracking-normal text-forest">{choice[v.key]}</span>}</legend>
+                <div className="flex flex-wrap gap-2">
+                  {v.values.map((val) => (
+                    <button key={val} type="button" className="chip" aria-pressed={choice[v.key] === val} onClick={() => setChoice({ ...choice, [v.key]: val })}>{val}</button>
+                  ))}
+                </div>
+              </fieldset>
+            ))}
+
+            {p.specs.length > 0 && (
+              <section className="mt-10" aria-labelledby="specs">
+                <h2 id="specs" className="section-title">Specifications</h2>
+                <dl className="border-t-[1.5px] border-forest text-[14.5px]">
+                  {p.specs.map((s) => (
+                    <div key={s.key} className="grid grid-cols-[150px_1fr] border-b border-line py-2.5">
+                      <dt className="text-mute">{s.label}</dt><dd className="font-semibold">{s.value}{s.unit && ` ${s.unit}`}</dd>
+                    </div>
+                  ))}
+                </dl>
+              </section>
+            )}
+            {p.description && (
+              <section className="mt-10" aria-labelledby="about">
+                <h2 id="about" className="section-title">About this product</h2>
+                <p className="whitespace-pre-line text-[15.5px] leading-relaxed text-[#3b4239]">{p.description}</p>
+              </section>
+            )}
+            <p className="mt-10 border-t border-line pt-5 text-[14px]">Sold by <Link to={`/search?vendor=${p.vendor.slug}`} className="font-bold underline underline-offset-4">{p.vendor.shop_name}</Link></p>
+          </div>
+        </div>
+      </main>
+      <SiteFooter />
+    </>
+  );
+}

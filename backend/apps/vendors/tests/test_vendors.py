@@ -7,6 +7,7 @@ from PIL import Image
 
 from apps.conftest import PASSWORD
 from apps.vendors import services
+from apps.catalog.models import Category
 from apps.vendors.models import Vendor
 
 pytestmark = pytest.mark.django_db
@@ -242,7 +243,7 @@ def test_full_flow_through_login(client, admin_client):
 def test_service_rules(make_user):
     admin = make_user("admin")
     shop = Vendor.objects.create(
-        user=make_user("vendor"), shop_name="Rule Shop", main_category="other", about="x",
+        user=make_user("vendor"), shop_name="Rule Shop", main_category=Category.objects.get(slug="other"), about="x",
         pan_no="123456789", contact_mobile="9812345678", registration_doc=pdf(),
     )
     with pytest.raises(services.TransitionError):
@@ -255,10 +256,10 @@ def test_service_rules(make_user):
 
 def test_slug_is_unique(make_user):
     a = Vendor.objects.create(user=make_user("vendor", email="a@example.com"), shop_name="Same Name",
-                              main_category="other", about="x", pan_no="123456789",
+                              main_category=Category.objects.get(slug="other"), about="x", pan_no="123456789",
                               contact_mobile="9812345678", registration_doc=pdf())
     b = Vendor(user=make_user("vendor", email="b@example.com"), shop_name="Same Name",
-               main_category="other", about="x", pan_no="123456789",
+               main_category=Category.objects.get(slug="other"), about="x", pan_no="123456789",
                contact_mobile="9812345678", registration_doc=pdf())
     b.save()
     assert a.slug == "same-name" and b.slug == "same-name-2"

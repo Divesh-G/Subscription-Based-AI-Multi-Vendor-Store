@@ -2,7 +2,8 @@
 from django.conf import settings
 from django.core.validators import RegexValidator
 from django.db import models
-from django.utils.text import slugify
+
+from apps.common.slugs import unique_slug
 
 from .storage import PrivateStorage
 
@@ -23,21 +24,11 @@ class Vendor(models.Model):
         REJECTED = "rejected", "Rejected"
         SUSPENDED = "suspended", "Suspended"
 
-    class MainCategory(models.TextChoices):
-        # Temporary list until the Category model exists (Step 3).
-        FASHION = "fashion", "Fashion and clothing"
-        ELECTRONICS = "electronics", "Electronics"
-        HOME = "home", "Home and living"
-        BEAUTY = "beauty", "Beauty"
-        GROCERIES = "groceries", "Groceries"
-        SPORTS = "sports", "Sports"
-        ACCESSORIES = "accessories", "Accessories"
-        OTHER = "other", "Other"
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="vendor")
     shop_name = models.CharField(max_length=80)
     slug = models.SlugField(max_length=90, unique=True)
-    main_category = models.CharField(max_length=20, choices=MainCategory.choices)
+    main_category = models.ForeignKey("catalog.Category", on_delete=models.PROTECT, related_name="vendors")
     about = models.TextField(max_length=600)
     pan_no = models.CharField("PAN", max_length=9, validators=[pan_validator])
     contact_mobile = models.CharField(max_length=10, validators=[mobile_validator])
@@ -62,15 +53,6 @@ class Vendor(models.Model):
 
     def save(self, *args, **kwargs):
         if not self.slug:
-            self.slug = unique_slug(self.shop_name, exclude_pk=self.pk)
+            self.slug = unique_slug(Vendor, self.shop_name, exclude_pk=self.pk, fallback="shop")
         super().save(*args, **kwargs)
 
-
-def unique_slug(name, exclude_pk=None):
-    """slugify(name), then add -2, -3, ... until no other shop uses it."""
-    base = slugify(name)[:80] or "shop"
-    slug, n = base, 2
-    taken = Vendor.objects.exclude(pk=exclude_pk)
-    while taken.filter(slug=slug).exists():
-        slug, n = f"{base}-{n}", n + 1
-    return slug

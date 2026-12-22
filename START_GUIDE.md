@@ -85,8 +85,10 @@ Never commit `.env`. It is already listed in `.gitignore`.
 Create the tables and your admin account:
 ```powershell
 python manage.py migrate
+python manage.py seed_catalog
 python manage.py createsuperuser
 ```
+`seed_catalog` adds sub-categories (Mobile phones, Laptops, Clothing, ...) and their starting spec templates. It is safe to run again.
 `createsuperuser` asks for an email and password. This is the **only** way to make an Admin; the sign-up form only allows Customer or Vendor.
 
 Run the tests:
@@ -171,6 +173,7 @@ cd backend
 .\.venv\Scripts\Activate.ps1
 pip install -r requirements-dev.txt   # in case a package was added
 python manage.py migrate              # in case a model changed
+python manage.py seed_catalog         # in case new starting categories were added
 pytest
 
 cd ..\frontend

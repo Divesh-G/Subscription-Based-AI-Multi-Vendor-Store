@@ -1,28 +1,57 @@
-import { Link } from 'react-router-dom';
+import { useState } from 'react';
+import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import { homeFor, useAuth } from '../auth/AuthContext.jsx';
+import useCategories from '../lib/useCategories.js';
 import Logo from './Logo.jsx';
 
-/** Slim site header for Step 2. The full C1 header (search, bag, category nav) comes in Step 3. */
+/** C1 header: logo, search, account, Sell on SBMVS, category nav. Bag and wishlist come with Step 4. */
 export default function SiteHeader() {
   const { user, logout } = useAuth();
+  const categories = useCategories();
+  const navigate = useNavigate();
+  const [params] = useSearchParams();
+  const [q, setQ] = useState(params.get('q') || '');
+
+  function search(e) {
+    e.preventDefault();
+    navigate(q.trim() ? `/search?q=${encodeURIComponent(q.trim())}` : '/search');
+  }
+
   return (
     <header className="border-b border-line">
-      <div className="mx-auto flex max-w-6xl items-center justify-between gap-4 px-6 py-4">
+      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-6 gap-y-3 px-6 py-4">
         <Logo tagline />
-        <nav className="flex items-center gap-3 text-[14.5px] font-semibold">
+        <form role="search" onSubmit={search} className="order-3 flex w-full md:order-none md:w-auto md:flex-1">
+          <label htmlFor="site-search" className="sr-only">Search products, shops and categories</label>
+          <input id="site-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products, shops and categories" className="inp rounded-r-none border-forest" />
+          <button type="submit" className="btn btn-dark btn-sm rounded-l-none px-5">Search</button>
+        </form>
+        <nav aria-label="Account" className="ml-auto flex items-center gap-3 text-[14.5px] font-semibold md:ml-0">
           {user ? (
             <>
-              <Link to={homeFor(user)} className="hidden sm:inline">{user.name || user.email}</Link>
-              <button type="button" onClick={logout} className="btn btn-ghost btn-sm">Log out</button>
+              <Link to={homeFor(user)} className="hidden px-1 py-3 lg:inline">{user.name || user.email}</Link>
+              <button type="button" onClick={logout} className="px-1 py-3 underline-offset-4 hover:underline">Log out</button>
             </>
           ) : (
-            <>
-              <Link to="/login" className="px-2 py-3">Log in</Link>
-              <Link to="/signup?role=vendor" className="btn btn-ghost btn-sm">Sell on SBMVS ↗</Link>
-            </>
+            <Link to="/login" className="px-1 py-3">Log in</Link>
+          )}
+          {user?.role !== 'customer' && user?.role !== 'admin' && (
+            <Link to={user ? homeFor(user) : '/signup?role=vendor'} className="btn btn-ghost btn-sm">Sell on SBMVS ↗</Link>
           )}
         </nav>
       </div>
+      <nav aria-label="Categories" className="border-t border-line">
+        <ul className="mx-auto flex max-w-6xl gap-6 overflow-x-auto px-6 text-[14px] font-semibold">
+          <li><NavLink to="/search" end className={({ isActive }) => `block whitespace-nowrap border-b-2 py-3 ${isActive && !params.get('category') ? 'border-forest' : 'border-transparent text-[#3b4239]'}`}>All categories</NavLink></li>
+          {categories.map((c) => (
+            <li key={c.id}>
+              <Link to={`/search?category=${c.slug}`} className={`block whitespace-nowrap border-b-2 py-3 ${params.get('category') === c.slug ? 'border-forest' : 'border-transparent text-[#3b4239] hover:text-forest'}`}>
+                {c.name}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
     </header>
   );
 }

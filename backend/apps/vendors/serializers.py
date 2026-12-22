@@ -4,6 +4,8 @@ import os
 from django.conf import settings
 from rest_framework import serializers
 
+from apps.catalog.models import Category
+
 from .models import Vendor
 
 LOGO_TYPES = {".png", ".jpg", ".jpeg"}
@@ -21,7 +23,11 @@ def check_upload(file, allowed_ext):
 
 
 class VendorApplySerializer(serializers.ModelSerializer):
-    """What a vendor submits on V1 (multipart form)."""
+    """What a vendor submits on V1 (multipart form). main_category is a top-level category slug."""
+
+    main_category = serializers.SlugRelatedField(
+        slug_field="slug", queryset=Category.objects.filter(parent__isnull=True, is_active=True)
+    )
 
     class Meta:
         model = Vendor
@@ -47,7 +53,8 @@ class VendorApplySerializer(serializers.ModelSerializer):
 class MyShopSerializer(serializers.ModelSerializer):
     """The vendor's own application, as shown back to them. No document URL."""
 
-    main_category_label = serializers.CharField(source="get_main_category_display", read_only=True)
+    main_category = serializers.SlugRelatedField(slug_field="slug", read_only=True)
+    main_category_label = serializers.CharField(source="main_category.name", read_only=True)
     has_document = serializers.SerializerMethodField()
 
     class Meta:
@@ -64,7 +71,7 @@ class MyShopSerializer(serializers.ModelSerializer):
 class AdminVendorListSerializer(serializers.ModelSerializer):
     """One row in the A2 table."""
 
-    main_category_label = serializers.CharField(source="get_main_category_display", read_only=True)
+    main_category_label = serializers.CharField(source="main_category.name", read_only=True)
     owner_name = serializers.CharField(source="user.name", read_only=True)
 
     class Meta:

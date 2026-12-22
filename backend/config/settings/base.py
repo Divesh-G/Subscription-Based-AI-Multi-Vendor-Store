@@ -156,3 +156,4 @@ VENDOR_PLANS_ENABLED = env_bool("VENDOR_PLANS_ENABLED", False)
 # admins download them through an authenticated API view.
 PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"
 UPLOAD_MAX_MB = int(os.environ.get("UPLOAD_MAX_MB", "5"))
+PRODUCT_MAX_IMAGES = int(os.environ.get("PRODUCT_MAX_IMAGES", "6"))

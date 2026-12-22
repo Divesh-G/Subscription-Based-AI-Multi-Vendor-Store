@@ -31,6 +31,7 @@ python -m venv .venv
 pip install -r requirements-dev.txt
 Copy-Item .env.example .env        # then edit .env: DJANGO_SECRET_KEY and DB_PASSWORD
 python manage.py migrate
+python manage.py seed_catalog      # sub-categories and starting spec templates (safe to re-run)
 python manage.py createsuperuser   # the ONLY way to create an Admin
 ```
 
@@ -103,6 +104,18 @@ Invoke-RestMethod -Uri http://localhost:8000/api/auth/check/admin/ -Headers $h  
 | GET | `admin/vendors/:id/document/` | admin | private registration document |
 | POST | `admin/vendors/:id/approve/` | admin | pending to active |
 | POST | `admin/vendors/:id/reject/` | admin | `{reason}` required; pending to rejected (vendor can re-apply) |
+| GET | `home/` | anyone | C1 data: top-level categories, newest products, shops |
+| GET | `categories/` | anyone | active categories as a two-level tree |
+| GET | `categories/:id/spec-template/` | anyone | spec fields for that category (own or inherited from parent) |
+| GET | `products/?category=&q=&min_price=&max_price=&vendor=&sort=new\|price_asc\|price_desc` | anyone | active products of approved shops (paginated) |
+| GET | `products/:slug/` | anyone | detail with labelled specs, variants, images |
+| GET/POST | `vendor/products/` | approved vendor | own products (`?status=`, `counts`); create as JSON with `specs` and `variants` |
+| GET/PATCH/DELETE | `vendor/products/:id/` | approved vendor | publish with `{"status": "active"}` (needs at least one photo) |
+| POST | `vendor/products/:id/images/` | approved vendor | multipart `images` (one or more, max 6 per product) |
+| DELETE | `vendor/products/:id/images/:image_id/` | approved vendor | a published product keeps at least one photo |
+| GET/POST | `admin/categories/` | admin | tree incl. inactive; create `{name, parent?}` (two levels) |
+| PATCH | `admin/categories/:id/` | admin | rename, sort, activate/deactivate |
+| GET/PUT | `admin/categories/:id/spec-template/` | admin | `{fields: [...]}`, rules in `apps/catalog/specs.py` |
 
 ## Layout
 
@@ -113,6 +126,8 @@ backend/
   apps/common/permissions.py  IsAdmin, IsVendor, IsCustomer
   apps/accounts/            User (email login, role), Address, auth endpoints, tests
   apps/vendors/             Vendor (shop), apply, admin approve/reject (services.py), tests
+  apps/catalog/             Category, SpecTemplate, Product (JSONB specs), Variant, ProductImage;
+                            specs.py = template and spec rules (pure Python); seed_catalog command
   private_media/            registration documents, never served publicly (not in Git)
   apps/<others>/            empty for now, filled in by docs/BUILD_ORDER.md
   seed/                     seed_demo command (Step 13)

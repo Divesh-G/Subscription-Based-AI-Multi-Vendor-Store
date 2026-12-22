@@ -8,7 +8,7 @@ import { useAuth } from '../auth/AuthContext.jsx';
 const NAV = {
   vendor: [
     { label: 'Overview', to: '/vendor', end: true },
-    { label: 'Products' },
+    { label: 'Products', to: '/vendor/products' },
     { label: 'Orders' },
     { label: 'Trust Score' },
   ],
@@ -17,7 +17,7 @@ const NAV = {
     { label: 'Vendors', to: '/admin/vendors' },
     { label: 'Match review' },
     { label: 'Plans and coupons' },
-    { label: 'Category specs' },
+    { label: 'Category specs', to: '/admin/categories' },
   ],
 };
 
