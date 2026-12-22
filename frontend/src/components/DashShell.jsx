@@ -1,0 +1,65 @@
+import { NavLink } from 'react-router-dom';
+import { useAuth } from '../auth/AuthContext.jsx';
+
+/**
+ * Dashboard layout for vendor and admin: dark left nav + ivory main area.
+ * Links without `to` are screens from later build steps; shown but disabled.
+ */
+const NAV = {
+  vendor: [
+    { label: 'Overview', to: '/vendor', end: true },
+    { label: 'Products' },
+    { label: 'Orders' },
+    { label: 'Trust Score' },
+  ],
+  admin: [
+    { label: 'Overview' },
+    { label: 'Vendors', to: '/admin/vendors' },
+    { label: 'Match review' },
+    { label: 'Plans and coupons' },
+    { label: 'Category specs' },
+  ],
+};
+
+export default function DashShell({ role, children }) {
+  const { user, logout } = useAuth();
+  return (
+    <div className="grid min-h-screen lg:grid-cols-[228px_minmax(0,1fr)]">
+      <aside className="flex flex-col bg-forest py-[22px] text-ivory">
+        <div className="px-[22px] pb-[22px]">
+          <span className="block font-serif text-[28px] leading-none">SBMVS</span>
+          <small className="mt-1 block text-[10.5px] font-bold uppercase tracking-[.14em] text-sand">{role}</small>
+        </div>
+        <nav aria-label={`${role} navigation`} className="flex flex-row flex-wrap lg:flex-col">
+          {NAV[role].map((item) =>
+            item.to ? (
+              <NavLink
+                key={item.label}
+                to={item.to}
+                end={item.end}
+                className={({ isActive }) =>
+                  `flex min-h-[44px] items-center gap-2.5 px-[22px] py-[11px] text-[14.5px] font-semibold ${
+                    isActive
+                      ? "bg-moss text-white after:ml-auto after:h-[7px] after:w-[7px] after:bg-terra-lt after:content-['']"
+                      : 'text-[#d6d3c6] hover:text-white'
+                  }`
+                }
+              >
+                {item.label}
+              </NavLink>
+            ) : (
+              <span key={item.label} aria-disabled="true" title="Coming in a later step" className="flex min-h-[44px] items-center px-[22px] py-[11px] text-[14.5px] font-semibold text-[#8f9388]">
+                {item.label}
+              </span>
+            ),
+          )}
+        </nav>
+        <div className="mt-auto hidden border-t border-moss px-[22px] pt-4 text-[13px] text-[#b9b6a9] lg:block">
+          <p className="truncate">{user?.email}</p>
+          <button type="button" onClick={logout} className="mt-2 font-bold text-ivory underline underline-offset-4">Log out</button>
+        </div>
+      </aside>
+      <main className="min-w-0 bg-ivory px-[clamp(18px,3vw,40px)] pb-[50px] pt-7">{children}</main>
+    </div>
+  );
+}

@@ -3,7 +3,7 @@ import pytest
 
 from apps.accounts.models import User
 
-from .conftest import PASSWORD
+from apps.conftest import PASSWORD
 
 pytestmark = pytest.mark.django_db
 

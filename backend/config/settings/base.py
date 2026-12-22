@@ -151,3 +151,8 @@ CORS_ALLOWED_ORIGINS = env_list(
 
 # Optional module, not in the approved proposal. Keep false until the supervisor confirms.
 VENDOR_PLANS_ENABLED = env_bool("VENDOR_PLANS_ENABLED", False)
+
+# Private uploads (vendor registration documents). Never served under MEDIA_URL;
+# admins download them through an authenticated API view.
+PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"
+UPLOAD_MAX_MB = int(os.environ.get("UPLOAD_MAX_MB", "5"))

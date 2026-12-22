@@ -16,12 +16,29 @@ def tokens_for(user):
 
 
 class UserSerializer(serializers.ModelSerializer):
-    """The logged-in user. Email and role cannot be changed through /me/."""
+    """The logged-in user. Email and role cannot be changed through /me/.
+
+    `shop` is filled for vendors so the frontend can route them:
+    null = not applied yet, otherwise {status, shop_name, slug, reject_reason}.
+    """
+
+    shop = serializers.SerializerMethodField()
 
     class Meta:
         model = User
-        fields = ["id", "email", "name", "phone", "role", "date_joined"]
+        fields = ["id", "email", "name", "phone", "role", "date_joined", "shop"]
         read_only_fields = ["id", "email", "role", "date_joined"]
+
+    def get_shop(self, user):
+        shop = getattr(user, "vendor", None) if user.role == User.Role.VENDOR else None
+        if shop is None:
+            return None
+        return {
+            "status": shop.status,
+            "shop_name": shop.shop_name,
+            "slug": shop.slug,
+            "reject_reason": shop.reject_reason,
+        }
 
 
 class RegisterSerializer(serializers.ModelSerializer):

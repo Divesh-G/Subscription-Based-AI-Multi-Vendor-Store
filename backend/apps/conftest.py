@@ -26,11 +26,18 @@ def make_user(db):
 def auth_client(make_user):
     """APIClient logged in (JWT) as a user of the given role."""
 
-    def _auth(role):
-        user = make_user(role)
+    def _auth(role, user=None):
+        user = user or make_user(role)
         c = APIClient()
         res = c.post("/api/auth/login/", {"email": user.email, "password": PASSWORD}, format="json")
         c.credentials(HTTP_AUTHORIZATION=f"Bearer {res.data['access']}")
         return c
 
     return _auth
+
+
+@pytest.fixture(autouse=True)
+def tmp_media(settings, tmp_path):
+    """Uploaded files go to a temporary folder, never into the project."""
+    settings.MEDIA_ROOT = tmp_path / "media"
+    settings.PRIVATE_MEDIA_ROOT = tmp_path / "private_media"

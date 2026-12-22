@@ -95,6 +95,14 @@ Invoke-RestMethod -Uri http://localhost:8000/api/auth/check/admin/ -Headers $h  
 | GET/PATCH | `me/` | logged in | name and phone can be changed; email and role cannot |
 | GET/POST | `me/addresses/` | logged in | own addresses only; first one becomes the default |
 | GET | `auth/check/admin\|vendor\|customer/` | that role | test endpoints for the role guards (200 / 403) |
+| GET | `vendors/apply/` | vendor | form options (categories), own application, `can_apply` |
+| POST | `vendors/apply/` | vendor | multipart: `shop_name, main_category, about, pan_no, contact_mobile, logo?, registration_doc`; becomes `pending` |
+| GET | `vendor/summary/` | approved vendor | entry to the vendor area (403 while waiting or rejected) |
+| GET | `admin/vendors/?status=pending\|active\|rejected` | admin | A2 table + `counts` per status |
+| GET | `admin/vendors/:id/` | admin | application detail |
+| GET | `admin/vendors/:id/document/` | admin | private registration document |
+| POST | `admin/vendors/:id/approve/` | admin | pending to active |
+| POST | `admin/vendors/:id/reject/` | admin | `{reason}` required; pending to rejected (vendor can re-apply) |
 
 ## Layout
 
@@ -104,6 +112,8 @@ backend/
   config/settings/algo.py   algorithm weights (filled in Steps 8 to 12)
   apps/common/permissions.py  IsAdmin, IsVendor, IsCustomer
   apps/accounts/            User (email login, role), Address, auth endpoints, tests
+  apps/vendors/             Vendor (shop), apply, admin approve/reject (services.py), tests
+  private_media/            registration documents, never served publicly (not in Git)
   apps/<others>/            empty for now, filled in by docs/BUILD_ORDER.md
   seed/                     seed_demo command (Step 13)
 ```

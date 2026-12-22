@@ -1,8 +1,11 @@
+import { Link } from 'react-router-dom';
 /**
  * Step 1 placeholder. Shows the Atelier tokens working: ivory ground, forest
  * ink, serif display with one italic terracotta word, hairline rules, and the
  * Devanagari tagline. Replaced by C1 Home in a later step.
  */
+import SiteHeader from '../components/SiteHeader.jsx';
+
 const SWATCHES = [
   ['forest', 'bg-forest'], ['moss', 'bg-moss'], ['ivory', 'bg-ivory'], ['terra', 'bg-terra'],
   ['terra-lt', 'bg-terra-lt'], ['sand', 'bg-sand'], ['sand-lt', 'bg-sand-lt'], ['line', 'bg-line'],
@@ -11,29 +14,23 @@ const SWATCHES = [
 
 export default function Placeholder() {
   return (
-    <main className="mx-auto max-w-5xl px-6 py-16">
-      <header className="flex items-baseline justify-between border-b border-line pb-4">
-        <span className="font-serif text-3xl">SBMVS</span>
-        <span className="font-np text-mute">सबै पसल, एउटै बजार</span>
-      </header>
+    <>
+    <SiteHeader />
+    <main className="mx-auto max-w-5xl px-6 pb-16">
 
       <section className="grid gap-10 border-b border-line py-16 md:grid-cols-[2fr_1fr]">
         <div>
-          <p className="eyebrow text-mute">Step 1 · Setup</p>
+          <p className="eyebrow text-mute">Placeholder home</p>
           <h1 className="mt-4 font-serif text-6xl leading-[1.05]">
             Many shops, one <em className="text-terra">market</em>.
           </h1>
           <p className="mt-6 max-w-prose text-[16px] text-mute">
-            The frontend is running with the Atelier tokens. Screens are built from
-            docs/SCREENS.md in later steps.
+            The real home page (C1) is built in Step 3. Log in, or sign up as a
+            vendor to open a shop.
           </p>
           <div className="mt-8 flex gap-3">
-            <a href="/api/auth/check/customer/" className="inline-flex min-h-[44px] items-center rounded bg-terra px-5 font-bold text-white">
-              Primary action
-            </a>
-            <a href="#tokens" className="inline-flex min-h-[44px] items-center rounded border border-forest px-5 font-bold">
-              Ghost button
-            </a>
+            <Link to="/login" className="btn btn-solid">Log in</Link>
+            <Link to="/signup?role=vendor" className="btn btn-ghost">Sell on SBMVS</Link>
           </div>
         </div>
         <dl className="self-end text-sm">
@@ -58,5 +55,6 @@ export default function Placeholder() {
         </ul>
       </section>
     </main>
+    </>
   );
 }

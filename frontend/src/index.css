@@ -9,10 +9,88 @@
     outline: 2px solid var(--forest);
     outline-offset: 2px;
   }
+  h1, h2, h3 {
+    font-weight: 400;
+  }
 }
 
+/* Atelier components (docs/DESIGN_SYSTEM.md). Ported from design/interface-design.html. */
 @layer components {
   .eyebrow {
-    @apply text-[11px] font-extrabold uppercase tracking-[.14em];
+    @apply text-[11.5px] font-extrabold uppercase tracking-[.14em] text-mute;
+  }
+  .page-title {
+    @apply font-serif text-[clamp(38px,4.8vw,64px)] leading-[.95] tracking-[-.02em];
+  }
+  .page-title em,
+  .dash-title em {
+    @apply italic text-terra;
+  }
+  .section-title {
+    @apply font-serif text-[30px] leading-[1.05] tracking-[-.01em] mb-4;
+  }
+  .dash-title {
+    @apply font-serif text-[clamp(34px,3.6vw,50px)] leading-none tracking-[-.02em];
+  }
+
+  .btn {
+    @apply inline-flex min-h-[44px] items-center justify-center gap-2.5 rounded-sm border-[1.5px] border-forest px-[26px] py-[15px]
+      text-[15px] font-bold leading-none transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-solid {
+    @apply border-terra bg-terra text-white hover:border-forest hover:bg-forest;
+  }
+  .btn-ghost {
+    @apply bg-white text-forest hover:bg-forest hover:text-ivory;
+  }
+  .btn-dark {
+    @apply bg-forest text-ivory hover:border-terra hover:bg-terra;
+  }
+  .btn-sm {
+    @apply min-h-[40px] px-4 py-[11px] text-[13.5px];
+  }
+  .btn-full {
+    @apply w-full;
+  }
+
+  .field-label {
+    @apply text-[11.5px] font-extrabold uppercase tracking-[.08em] text-mute;
+  }
+  .inp {
+    @apply h-[46px] w-full rounded-sm border-[1.5px] border-line bg-white px-3 text-[15px] font-medium text-forest;
+  }
+  .inp:focus-visible {
+    outline: 2px solid var(--terra);
+    outline-offset: 1px;
+  }
+  textarea.inp {
+    @apply h-[92px] resize-none py-2.5;
+  }
+  .inp[aria-invalid='true'] {
+    @apply border-bad;
+  }
+
+  .box {
+    @apply border border-line bg-white p-5;
+  }
+  .box-title {
+    @apply mb-3.5 text-[11.5px] font-extrabold uppercase tracking-[.13em] text-mute;
+  }
+
+  .tbl {
+    @apply w-full border-collapse bg-white text-[14.5px];
+  }
+  .tbl th {
+    @apply whitespace-nowrap border-b-[1.5px] border-forest px-3.5 py-3 text-left text-[11px] font-extrabold uppercase tracking-[.1em] text-mute;
+  }
+  .tbl td {
+    @apply border-b border-line p-3.5 align-middle;
+  }
+
+  .chip {
+    @apply inline-flex min-h-[36px] items-center rounded-sm border-[1.5px] border-line bg-white px-3 text-[13.5px] font-semibold text-forest;
+  }
+  .chip[aria-pressed='true'] {
+    @apply border-forest bg-forest text-ivory;
   }
 }

@@ -33,3 +33,13 @@ class IsCustomer(HasRole):
     """Only users with role = customer."""
 
     role = "customer"
+
+
+class IsApprovedVendor(IsVendor):
+    """Vendor whose shop the admin has approved (Vendor.status = active)."""
+
+    def has_permission(self, request, view):
+        if not super().has_permission(request, view):
+            return False
+        shop = getattr(request.user, "vendor", None)
+        return shop is not None and shop.status == "active"
