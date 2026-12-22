@@ -1,0 +1,210 @@
+# SBMVS start guide
+
+How to install, set up and run SBMVS on Windows. Do part 1 once per computer and part 2 once per copy of the project. After that, part 3 is all you need each day.
+
+Run every command in **PowerShell** (VS Code: Terminal > New Terminal).
+
+---
+
+## Part 1. Install the tools (once per computer)
+
+| Tool | Version | Download | Check it worked |
+|---|---|---|---|
+| Git | any recent | https://git-scm.com/download/win | `git --version` |
+| Python | 3.12 or newer | https://www.python.org/downloads/ (tick **"Add python.exe to PATH"**) | `python --version` |
+| Node.js | 20 or newer (LTS) | https://nodejs.org/ | `node --version` and `npm --version` |
+| PostgreSQL | 16 or newer | https://www.postgresql.org/download/windows/ (the EDB installer) | see below |
+
+### Installing PostgreSQL
+1. Run the installer and keep these components: **PostgreSQL Server, pgAdmin 4, Command Line Tools**. Stack Builder can be unticked.
+2. Set a password for the `postgres` superuser. **Write it down.**
+3. Keep port **5432** and the default locale, then click Next until it finishes.
+4. Add `psql` to PATH so you can type `psql` anywhere:
+   - Start menu, search for "Edit the system environment variables", then **Environment Variables**.
+   - Under *System variables* select **Path**, click **Edit**, click **New** and add
+     `C:\Program Files\PostgreSQL\<version>\bin`, for example `C:\Program Files\PostgreSQL\19\bin`.
+   - Click OK and **close and reopen VS Code / PowerShell**.
+5. Check it:
+   ```powershell
+   Get-Service *postgre*     # Status should be Running
+   psql --version
+   ```
+
+---
+
+## Part 2. Set up the project (once per copy)
+
+### 2.1 Get the code
+```powershell
+git clone <repository-url> sbmvs
+cd sbmvs
+```
+(Skip this step if the folder is already on your computer.)
+
+### 2.2 Create the database
+```powershell
+psql -U postgres
+```
+Enter the `postgres` password from Part 1. At the `postgres=#` prompt type:
+```sql
+CREATE USER sbmvs WITH PASSWORD 'sbmvs_dev';
+CREATE DATABASE sbmvs OWNER sbmvs;
+ALTER USER sbmvs CREATEDB;
+\q
+```
+`CREATEDB` lets the tests create and delete their own `test_sbmvs` database.
+
+Check that the new user can connect:
+```powershell
+psql -U sbmvs -h localhost -d sbmvs -c "select version();"
+```
+Password: `sbmvs_dev`.
+
+### 2.3 Backend setup
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+Copy-Item .env.example .env
+```
+If `Activate.ps1` is blocked ("running scripts is disabled"), run this once and try again:
+```powershell
+Set-ExecutionPolicy -Scope CurrentUser RemoteSigned
+```
+
+Open `backend\.env` in VS Code and set:
+- `DJANGO_SECRET_KEY` to a long random string. You can make one with:
+  ```powershell
+  python -c "import secrets; print(secrets.token_urlsafe(50))"
+  ```
+- `DB_PASSWORD` to the password you gave the `sbmvs` user (`sbmvs_dev` if you used the one above).
+
+Never commit `.env`. It is already listed in `.gitignore`.
+
+Create the tables and your admin account:
+```powershell
+python manage.py migrate
+python manage.py createsuperuser
+```
+`createsuperuser` asks for an email and password. This is the **only** way to make an Admin; the sign-up form only allows Customer or Vendor.
+
+Run the tests:
+```powershell
+pytest
+```
+Expected result: `27 passed`.
+
+### 2.4 Frontend setup
+Open a second terminal:
+```powershell
+cd frontend
+npm install
+```
+
+---
+
+## Part 3. Run the system (every day)
+
+You need **two terminals** running at the same time.
+
+### Terminal 1: backend (Django, port 8000)
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+python manage.py runserver
+```
+Leave it running. Wait for: `Starting development server at http://127.0.0.1:8000/`
+
+### Terminal 2: frontend (React, port 5173)
+```powershell
+cd frontend
+npm run dev
+```
+Leave it running. Wait for: `Local: http://localhost:5173/`
+
+PostgreSQL runs as a Windows service, so it starts by itself when the computer starts.
+
+### Open in your browser
+
+| URL | What it is |
+|---|---|
+| http://localhost:5173 | The React website (only a placeholder page in Step 1) |
+| http://localhost:8000/api/auth/register/ | Sign-up form (role: `customer` or `vendor`) |
+| http://localhost:8000/api/auth/login/ | Log in and get `access` and `refresh` tokens |
+| http://localhost:8000/django-admin/ | Django admin: log in with your superuser to see Users and Addresses |
+
+The two API pages are DRF's built-in forms. Scroll down, fill in the JSON or the form, and press **POST**.
+
+### Stop everything
+Press `Ctrl + C` in each terminal. PostgreSQL can keep running.
+
+---
+
+## Part 4. Test the API from PowerShell (optional)
+
+With the backend running, open a third terminal:
+```powershell
+# 1. Register a customer
+$body = @{ email="sita@example.com"; password="Kathmandu#2082"; name="Sita"; role="customer" } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/auth/register/ -ContentType "application/json" -Body $body
+
+# 2. Log in and keep the token
+$login = Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/auth/login/ -ContentType "application/json" -Body (@{ email="sita@example.com"; password="Kathmandu#2082" } | ConvertTo-Json)
+$h = @{ Authorization = "Bearer $($login.access)" }
+
+# 3. Use the token
+Invoke-RestMethod -Uri http://localhost:8000/api/me/ -Headers $h                    # your profile
+Invoke-RestMethod -Uri http://localhost:8000/api/auth/check/customer/ -Headers $h   # ok
+Invoke-RestMethod -Uri http://localhost:8000/api/auth/check/admin/ -Headers $h      # error 403 Forbidden (correct)
+```
+The access token lasts 30 minutes. After that, log in again or send the refresh token to `/api/auth/refresh/`.
+
+---
+
+## Part 5. After pulling new code from Git
+
+```powershell
+git pull
+
+cd backend
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt   # in case a package was added
+python manage.py migrate              # in case a model changed
+pytest
+
+cd ..\frontend
+npm install                           # in case a package was added
+```
+
+---
+
+## Part 6. Common problems
+
+| Problem | Fix |
+|---|---|
+| `psql` is not recognized | PostgreSQL's `bin` folder is not on PATH (Part 1, step 4), or reopen the terminal. You can also run it directly: `& "C:\Program Files\PostgreSQL\19\bin\psql.exe" -U postgres` |
+| `connection refused` / `could not connect to server` on migrate | PostgreSQL is not running. Run `Get-Service *postgre*`; if Stopped: `Start-Service postgresql-x64-19` as Administrator (the number is your version) |
+| `password authentication failed for user "sbmvs"` | `DB_PASSWORD` in `backend\.env` does not match the password in `CREATE USER` |
+| `database "sbmvs" does not exist` | Do Part 2.2 again |
+| `permission denied to create database` when running `pytest` | Run in `psql -U postgres`: `ALTER USER sbmvs CREATEDB;` |
+| `running scripts is disabled on this system` | `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
+| `No module named django` | The virtual environment is not active. Run `.\.venv\Scripts\Activate.ps1`; you should see `(.venv)` at the start of the prompt |
+| `Port 5173 is in use` | Another `npm run dev` is still open. Close it with `Ctrl + C`, or find it: `Get-NetTCPConnection -LocalPort 5173` |
+| `That port is already in use` (8000) | Another `runserver` is open. Close it, or use `python manage.py runserver 8001` (the frontend proxy expects 8000) |
+| `DJANGO_SECRET_KEY must be set` | `backend\.env` is missing or `DJANGO_SECRET_KEY` is empty (Part 2.3) |
+| Fonts look plain on the React page | The page loads Google Fonts from the internet; check your connection |
+
+---
+
+## Where things are
+
+| Path | What |
+|---|---|
+| `backend/.env` | Your local secrets and database settings (not in Git) |
+| `backend/config/settings/base.py` | Django settings |
+| `backend/apps/accounts/` | Users, roles, addresses, login |
+| `backend/apps/common/permissions.py` | IsAdmin, IsVendor, IsCustomer |
+| `backend/README.md` | Backend details and the API table |
+| `frontend/src/` | React code |
+| `docs/BUILD_ORDER.md` | What gets built next |

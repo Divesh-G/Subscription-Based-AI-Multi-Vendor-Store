@@ -1,0 +1,109 @@
+# SBMVS backend (Django 5 + DRF) and how to run everything
+
+Commands are for **Windows PowerShell** from the repository root (`d:\sbmvs`).
+Needs: Python 3.12+ (tested on 3.14), Node 20+, PostgreSQL 15+.
+
+## 1. Database (once)
+
+Open a terminal where `psql` works (PostgreSQL's `bin` folder on PATH) and run:
+
+```powershell
+psql -U postgres
+```
+
+At the `postgres=#` prompt:
+
+```sql
+CREATE USER sbmvs WITH PASSWORD 'sbmvs_dev';
+CREATE DATABASE sbmvs OWNER sbmvs;
+ALTER USER sbmvs CREATEDB;   -- pytest creates and drops test_sbmvs
+\q
+```
+
+Check: `psql -U sbmvs -h localhost -d sbmvs -c "select version();"`
+
+## 2. Backend setup (once)
+
+```powershell
+cd backend
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements-dev.txt
+Copy-Item .env.example .env        # then edit .env: DJANGO_SECRET_KEY and DB_PASSWORD
+python manage.py migrate
+python manage.py createsuperuser   # the ONLY way to create an Admin
+```
+
+If `Activate.ps1` is blocked, run once: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+
+## 3. Run the backend
+
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+python manage.py runserver          # http://localhost:8000
+```
+
+Django admin: http://localhost:8000/django-admin/
+
+## 4. Run the tests
+
+```powershell
+cd backend
+.\.venv\Scripts\Activate.ps1
+pytest
+```
+
+Tests run on PostgreSQL (database `test_sbmvs`, created and dropped automatically).
+
+## 5. Run the frontend
+
+```powershell
+cd frontend
+npm install        # once
+npm run dev        # http://localhost:5173
+```
+
+Vite forwards `/api/...` to `http://localhost:8000`, so run the backend at the same time.
+
+## 6. Try the API by hand
+
+With the backend running, in a second PowerShell window:
+
+```powershell
+# register a customer (role can be "customer" or "vendor"; "admin" is rejected)
+$body = @{ email="sita@example.com"; password="Kathmandu#2082"; name="Sita"; role="customer" } | ConvertTo-Json
+Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/auth/register/ -ContentType "application/json" -Body $body
+
+# log in and keep the access token
+$login = Invoke-RestMethod -Method Post -Uri http://localhost:8000/api/auth/login/ -ContentType "application/json" `
+  -Body (@{ email="sita@example.com"; password="Kathmandu#2082" } | ConvertTo-Json)
+$h = @{ Authorization = "Bearer $($login.access)" }
+
+Invoke-RestMethod -Uri http://localhost:8000/api/me/ -Headers $h                    # your profile
+Invoke-RestMethod -Uri http://localhost:8000/api/auth/check/customer/ -Headers $h   # 200
+Invoke-RestMethod -Uri http://localhost:8000/api/auth/check/admin/ -Headers $h      # 403 Forbidden
+```
+
+## API so far (prefix `/api/`)
+
+| Method | Path | Who | Notes |
+|---|---|---|---|
+| POST | `auth/register/` | anyone | `{email, password, name, phone, role: customer\|vendor}` returns user + `access` + `refresh` |
+| POST | `auth/login/` | anyone | `{email, password}` returns `access`, `refresh`, `user` |
+| POST | `auth/refresh/` | anyone | `{refresh}` returns a new `access` |
+| GET/PATCH | `me/` | logged in | name and phone can be changed; email and role cannot |
+| GET/POST | `me/addresses/` | logged in | own addresses only; first one becomes the default |
+| GET | `auth/check/admin\|vendor\|customer/` | that role | test endpoints for the role guards (200 / 403) |
+
+## Layout
+
+```
+backend/
+  config/settings/base.py   settings, all secrets from .env
+  config/settings/algo.py   algorithm weights (filled in Steps 8 to 12)
+  apps/common/permissions.py  IsAdmin, IsVendor, IsCustomer
+  apps/accounts/            User (email login, role), Address, auth endpoints, tests
+  apps/<others>/            empty for now, filled in by docs/BUILD_ORDER.md
+  seed/                     seed_demo command (Step 13)
+```

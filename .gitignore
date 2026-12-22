@@ -1,0 +1,23 @@
+# secrets
+.env
+*.env.local
+
+# python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+backend/media/
+backend/staticfiles/
+
+# node
+node_modules/
+frontend/dist/
+
+# editors / os
+.vscode/*
+!.vscode/extensions.json
+.idea/
+Thumbs.db
+.DS_Store
