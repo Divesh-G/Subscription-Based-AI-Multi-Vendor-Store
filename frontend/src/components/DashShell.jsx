@@ -9,7 +9,7 @@ const NAV = {
   vendor: [
     { label: 'Overview', to: '/vendor', end: true },
     { label: 'Products', to: '/vendor/products' },
-    { label: 'Orders' },
+    { label: 'Orders', to: '/vendor/orders' },
     { label: 'Trust Score' },
   ],
   admin: [

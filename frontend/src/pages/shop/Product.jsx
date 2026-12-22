@@ -1,9 +1,12 @@
 /**
  * C3 Product detail, Step 3 shell: gallery, price, variants, specs, description.
- * Add to bag (Step 4), Trust Score (Step 9), compare band (Step 11), reviews (Step 6) come later.
+ * Trust Score (Step 9), compare band (Step 11) and reviews (Step 6) come later.
  */
 import { useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
+import { useAuth } from '../../auth/AuthContext.jsx';
+import { useCart } from '../../cart/CartContext.jsx';
+import QtyStepper from '../../components/QtyStepper.jsx';
 import Photo from '../../components/Photo.jsx';
 import SiteFooter from '../../components/SiteFooter.jsx';
 import SiteHeader from '../../components/SiteHeader.jsx';
@@ -16,10 +19,20 @@ export default function Product() {
   const [error, setError] = useState('');
   const [active, setActive] = useState(0);
   const [choice, setChoice] = useState({});
+  const [qty, setQty] = useState(1);
+  const [bagMsg, setBagMsg] = useState(null);
+  const [adding, setAdding] = useState(false);
+  const { user } = useAuth();
+  const { add } = useCart();
+  const navigate = useNavigate();
+  const location = useLocation();
 
   useEffect(() => {
     setP(null);
     setActive(0);
+    setChoice({});
+    setQty(1);
+    setBagMsg(null);
     api(`/products/${slug}/`, { auth: false }).then(setP).catch((e) => setError(e.status === 404 ? 'This product is not available.' : e.message));
   }, [slug]);
 
@@ -27,6 +40,22 @@ export default function Product() {
   if (!p) return (<><SiteHeader /><p className="mx-auto max-w-6xl px-6 py-20 text-mute">Loading…</p></>);
 
   const images = p.images.length ? p.images : [{ id: 0, url: null }];
+  async function addToBag() {
+    if (!user) return navigate(`/login?next=${encodeURIComponent(location.pathname)}`);
+    const missing = p.variants.find((v) => !choice[v.key]);
+    if (missing) return setBagMsg({ ok: false, text: `Choose a ${missing.label.toLowerCase()} first.` });
+    setAdding(true);
+    try {
+      await add(p.id, qty, choice);
+      setBagMsg({ ok: true, text: 'Added to your bag.' });
+    } catch (e) {
+      setBagMsg({ ok: false, text: e.field('qty') || e.field('options') || e.field('product') || e.message });
+    } finally {
+      setAdding(false);
+    }
+  }
+
+  const canBuy = !user || user.role === 'customer';
   const off = p.mrp && Number(p.mrp) > Number(p.price) ? Math.round((1 - p.price / p.mrp) * 100) : 0;
 
   return (
@@ -70,6 +99,18 @@ export default function Product() {
                 </div>
               </fieldset>
             ))}
+
+            {canBuy && p.stock > 0 && (
+              <div className="mt-7 flex flex-wrap items-center gap-3">
+                <QtyStepper value={qty} max={Math.min(p.stock, 10)} onChange={setQty} />
+                <button type="button" className="btn btn-solid min-w-[200px] flex-1" onClick={addToBag} disabled={adding}>{adding ? 'Adding…' : 'Add to bag'}</button>
+              </div>
+            )}
+            {bagMsg && (
+              <p role="status" className={`mt-3 text-[14px] font-semibold ${bagMsg.ok ? 'text-good' : 'text-bad'}`}>
+                {bagMsg.text} {bagMsg.ok && <Link to="/cart" className="underline underline-offset-4">View bag</Link>}
+              </p>
+            )}
 
             {p.specs.length > 0 && (
               <section className="mt-10" aria-labelledby="specs">

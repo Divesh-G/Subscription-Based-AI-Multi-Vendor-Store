@@ -31,9 +31,9 @@ export default function CategorySpecs() {
 
   return (
     <DashShell role="admin">
-      <div className="grid items-start gap-[clamp(24px,4vw,44px)] xl:grid-cols-[230px_minmax(0,1fr)]">
+      <h1 className="dash-title mb-6">Category specs</h1>
+      <div className="grid items-start gap-[clamp(24px,3vw,36px)] xl:grid-cols-[210px_minmax(0,1fr)]">
         <div>
-          <h1 className="dash-title mb-6">Category specs</h1>
           <nav aria-label="Categories" className="box py-3">
             <ul>
               {tree.map((c) => (
@@ -149,7 +149,7 @@ function TemplateEditor({ category, onSaved }) {
   return (
     <section aria-labelledby="tpl-title">
       <div className="mb-5 flex flex-wrap items-end justify-between gap-4">
-        <h2 id="tpl-title" className="font-serif text-[34px] leading-none">{category.path}</h2>
+        <h2 id="tpl-title" className="font-serif text-[30px] leading-none">{category.path}</h2>
         <button type="button" className="btn btn-solid btn-sm" onClick={save} disabled={busy}>{busy ? 'Saving…' : 'Save template'}</button>
       </div>
       <Note title="Tip">Brand and model decide whether two listings are the same product, so give them the highest weights. Numbers are compared by closeness. Variants (colour, size) never count.</Note>
@@ -161,16 +161,16 @@ function TemplateEditor({ category, onSaved }) {
       )}
       {message && <p role="status" className={`mb-3 text-[14px] font-semibold ${Object.keys(errors).length ? 'text-bad' : 'text-good'}`}>{message}</p>}
       <div className="overflow-x-auto border border-line">
-        <table className="tbl min-w-[760px]">
+        <table className="tbl min-w-[820px] [&_td]:px-2.5 [&_th]:px-2.5">
           <thead>
-            <tr><th>Field</th><th>Type</th><th>Unit</th><th>Required</th><th className="text-right">Match weight %</th><th>Used in compare</th><th><span className="sr-only">Remove</span></th></tr>
+            <tr><th>Field</th><th>Type</th><th>Unit</th><th>Required</th><th className="text-right">Weight %</th><th>Compare</th><th><span className="sr-only">Remove</span></th></tr>
           </thead>
           <tbody>
             {rows.map((r, i) => (
               <tr key={i} className={errors[i] ? '[&>td]:bg-[#f6e3df]' : ''}>
                 <td>
                   <label className="sr-only" htmlFor={`l${i}`}>Label</label>
-                  <input id={`l${i}`} className="inp h-[38px] font-bold" value={r.label} onChange={(e) => update(i, { label: e.target.value })} />
+                  <input id={`l${i}`} className="inp h-[38px] min-w-[170px] font-bold" value={r.label} onChange={(e) => update(i, { label: e.target.value })} />
                   <span className="mt-1 block text-[11.5px] text-mute">key: {r.key || '—'}</span>
                   {errors[i] && <span className="mt-1 block text-[12.5px] font-semibold text-bad">{errors[i]}</span>}
                 </td>
@@ -179,11 +179,11 @@ function TemplateEditor({ category, onSaved }) {
                     {TYPES.map(([v, l]) => <option key={v} value={v}>{l}</option>)}
                   </select>
                 </td>
-                <td><input aria-label="Unit" className="inp h-[38px] w-[80px]" value={r.unit} onChange={(e) => update(i, { unit: e.target.value })} placeholder="GB" /></td>
+                <td><input aria-label="Unit" className="inp h-[38px] w-[80px]" value={r.unit} onChange={(e) => update(i, { unit: e.target.value })} placeholder="none" /></td>
                 <td><input aria-label="Required" type="checkbox" className="h-5 w-5 accent-forest" checked={r.required} onChange={(e) => update(i, { required: e.target.checked })} /></td>
                 <td className="text-right"><input aria-label="Match weight" inputMode="numeric" className="inp h-[38px] w-[72px] text-right" value={r.match_weight} disabled={r.type === 'variant'} onChange={(e) => update(i, { match_weight: e.target.value })} /></td>
                 <td><input aria-label="Used in compare" type="checkbox" className="h-5 w-5 accent-forest" checked={r.use_in_compare} disabled={r.type === 'variant'} onChange={(e) => update(i, { use_in_compare: e.target.checked })} /></td>
-                <td><button type="button" className="text-[13px] font-bold underline" onClick={() => setRows(rows.filter((_, j) => j !== i))}>Remove</button></td>
+                <td><button type="button" aria-label={`Remove ${r.label || "field"}`} title="Remove field" className="grid h-9 w-9 place-items-center text-[15px] font-bold text-mute hover:text-bad" onClick={() => setRows(rows.filter((_, j) => j !== i))}>✕</button></td>
               </tr>
             ))}
           </tbody>

@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate, useSearchParams } from 'react-router-dom';
 import { homeFor, useAuth } from '../auth/AuthContext.jsx';
+import { useCart } from '../cart/CartContext.jsx';
 import useCategories from '../lib/useCategories.js';
 import Logo from './Logo.jsx';
 
@@ -8,6 +9,7 @@ import Logo from './Logo.jsx';
 export default function SiteHeader() {
   const { user, logout } = useAuth();
   const categories = useCategories();
+  const { count } = useCart();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   const [q, setQ] = useState(params.get('q') || '');
@@ -29,11 +31,16 @@ export default function SiteHeader() {
         <nav aria-label="Account" className="ml-auto flex items-center gap-3 text-[14.5px] font-semibold md:ml-0">
           {user ? (
             <>
-              <Link to={homeFor(user)} className="hidden px-1 py-3 lg:inline">{user.name || user.email}</Link>
+              <Link to={user.role === 'customer' ? '/account' : homeFor(user)} className="hidden px-1 py-3 lg:inline">{user.name || user.email}</Link>
               <button type="button" onClick={logout} className="px-1 py-3 underline-offset-4 hover:underline">Log out</button>
             </>
           ) : (
             <Link to="/login" className="px-1 py-3">Log in</Link>
+          )}
+          {(!user || user.role === 'customer') && (
+            <Link to="/cart" className="px-1 py-3" aria-label={`Bag, ${count} item${count === 1 ? '' : 's'}`}>
+              Bag <span className="ml-0.5 inline-grid min-w-[20px] place-items-center rounded-full bg-terra px-1 text-[11px] font-bold leading-[20px] text-white">{count}</span>
+            </Link>
           )}
           {user?.role !== 'customer' && user?.role !== 'admin' && (
             <Link to={user ? homeFor(user) : '/signup?role=vendor'} className="btn btn-ghost btn-sm">Sell on SBMVS ↗</Link>
