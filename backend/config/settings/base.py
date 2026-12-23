@@ -157,3 +157,8 @@ VENDOR_PLANS_ENABLED = env_bool("VENDOR_PLANS_ENABLED", False)
 PRIVATE_MEDIA_ROOT = BASE_DIR / "private_media"
 UPLOAD_MAX_MB = int(os.environ.get("UPLOAD_MAX_MB", "5"))
 PRODUCT_MAX_IMAGES = int(os.environ.get("PRODUCT_MAX_IMAGES", "6"))
+
+# Orders (Step 4). Money values are settings, never hard-coded in views.
+DELIVERY_FEE_PER_SHOP = int(os.environ.get("DELIVERY_FEE_PER_SHOP", "100"))
+DELIVERY_PROMISE_DAYS = int(os.environ.get("DELIVERY_PROMISE_DAYS", "3"))
+MAX_QTY_PER_ITEM = int(os.environ.get("MAX_QTY_PER_ITEM", "10"))

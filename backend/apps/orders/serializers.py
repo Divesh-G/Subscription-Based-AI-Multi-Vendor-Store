@@ -1,0 +1,170 @@
+"""Serializers for the bag (C5), checkout (C6), orders (C7, C10) and vendor orders (V5)."""
+from rest_framework import serializers
+
+from apps.accounts.nepal import address_errors
+from apps.common.validators import mobile_validator
+
+from . import status as st
+from .models import Checkout, Order
+
+
+def cover(product):
+    images = list(product.images.all())
+    return images[0].image.url if images else None
+
+
+def money(value):
+    """Decimal -> '1234.00' (strings, like every other price in the API)."""
+    return f"{value:.2f}"
+
+
+def cart_payload(priced):
+    """JSON for GET cart/: items grouped by shop with totals."""
+    shops = []
+    for shop in priced["shops"]:
+        shops.append({
+            "vendor": {"shop_name": shop["vendor"].shop_name, "slug": shop["vendor"].slug},
+            "items": [{
+                "id": i.id, "qty": i.qty, "options": i.options,
+                "unit_price": money(i.product.price), "line_total": money(i.product.price * i.qty),
+                "stock": i.product.stock,
+                "product": {"id": i.product.id, "slug": i.product.slug, "title": i.product.title, "image": cover(i.product)},
+            } for i in shop["items"]],
+            "subtotal": money(shop["subtotal"]), "delivery_fee": money(shop["delivery_fee"]), "total": money(shop["total"]),
+        })
+    count = sum(i["qty"] for s in shops for i in s["items"])
+    return {"shops": shops, "count": count, "subtotal": money(priced["subtotal"]),
+            "delivery_fee": money(priced["delivery_fee"]), "discount": money(priced["discount"]),
+            "total": money(priced["total"])}
+
+
+class AddToCartSerializer(serializers.Serializer):
+    product = serializers.IntegerField()
+    qty = serializers.IntegerField(min_value=1, default=1)
+    options = serializers.DictField(child=serializers.CharField(), required=False, default=dict)
+
+
+class QtySerializer(serializers.Serializer):
+    qty = serializers.IntegerField(min_value=1)
+
+
+class CheckoutAddressSerializer(serializers.Serializer):
+    """The delivery address copied onto the checkout."""
+
+    full_name = serializers.CharField(max_length=120)
+    phone = serializers.CharField(max_length=10, validators=[mobile_validator])
+    province = serializers.CharField(max_length=60)
+    district = serializers.CharField(max_length=60)
+    municipality = serializers.CharField(max_length=80)
+    ward = serializers.IntegerField(min_value=1, max_value=35)
+    landmark = serializers.CharField(max_length=160, required=False, allow_blank=True, default="")
+
+    def validate(self, attrs):
+        errors = address_errors(attrs["province"], attrs["district"])
+        if errors:
+            raise serializers.ValidationError(errors)
+        return attrs
+
+
+class PlaceCheckoutSerializer(serializers.Serializer):
+    address = CheckoutAddressSerializer()
+    payment_method = serializers.ChoiceField(choices=Checkout.PaymentMethod.choices)
+    save_address = serializers.BooleanField(default=False)
+
+
+class OrderItemSerializer(serializers.Serializer):
+    """A line as bought (copied at checkout)."""
+
+    title = serializers.CharField()
+    image = serializers.CharField()
+    options = serializers.DictField()
+    unit_price = serializers.DecimalField(max_digits=10, decimal_places=2)
+    qty = serializers.IntegerField()
+    line_total = serializers.DecimalField(max_digits=12, decimal_places=2)
+    product_slug = serializers.SerializerMethodField()
+
+    def get_product_slug(self, item):
+        return item.product.slug if item.product_id else None
+
+
+class ShopOrderSerializer(serializers.ModelSerializer):
+    """One shop's part of a checkout, as the customer sees it."""
+
+    vendor = serializers.SerializerMethodField()
+    items = OrderItemSerializer(many=True)
+    can_cancel = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Order
+        fields = [
+            "id", "vendor", "status", "subtotal", "delivery_fee", "total", "promised_by", "placed_at",
+            "packed_at", "shipped_at", "delivered_at", "cancelled_at", "cancelled_by", "items", "can_cancel",
+        ]
+
+    def get_vendor(self, o):
+        return {"shop_name": o.vendor.shop_name, "slug": o.vendor.slug}
+
+    def get_can_cancel(self, o):
+        return st.CANCELLED in st.allowed_next(o.status, "customer")
+
+
+class CheckoutListSerializer(serializers.ModelSerializer):
+    """A row in C10 'My orders'."""
+
+    status = serializers.SerializerMethodField()
+    shops = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Checkout
+        fields = ["number", "created_at", "total", "payment_method", "payment_status", "status", "shops"]
+
+    def get_status(self, c):
+        return st.summary([o.status for o in c.orders.all()])
+
+    def get_shops(self, c):
+        return [o.vendor.shop_name for o in c.orders.all()]
+
+
+class CheckoutDetailSerializer(CheckoutListSerializer):
+    """C7 order tracking."""
+
+    orders = ShopOrderSerializer(many=True)
+    payment_method_label = serializers.CharField(source="get_payment_method_display")
+
+    class Meta(CheckoutListSerializer.Meta):
+        fields = CheckoutListSerializer.Meta.fields + [
+            "address", "subtotal", "delivery_fee", "discount", "is_plus", "payment_method_label", "orders",
+        ]
+
+
+class VendorOrderSerializer(serializers.ModelSerializer):
+    """A row in V5: what the shop needs to pack and send."""
+
+    number = serializers.CharField(source="checkout.number")
+    customer = serializers.SerializerMethodField()
+    payment_method = serializers.CharField(source="checkout.get_payment_method_display")
+    payment_status = serializers.CharField(source="checkout.payment_status")
+    is_plus = serializers.BooleanField(source="checkout.is_plus")
+    items = OrderItemSerializer(many=True)
+    next_actions = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Order
+        fields = [
+            "id", "number", "status", "customer", "items", "subtotal", "delivery_fee", "total",
+            "payment_method", "payment_status", "is_plus", "promised_by", "placed_at", "packed_at",
+            "shipped_at", "delivered_at", "cancelled_at", "cancelled_by", "next_actions",
+        ]
+
+    def get_customer(self, o):
+        a = o.checkout.address
+        return {"name": a.get("full_name"), "phone": a.get("phone"), "district": a.get("district"),
+                "address": f"Ward {a.get('ward')}, {a.get('municipality')}, {a.get('district')}",
+                "landmark": a.get("landmark", "")}
+
+    def get_next_actions(self, o):
+        return st.allowed_next(o.status, "vendor")
+
+
+class StatusChangeSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=Order.Status.choices)

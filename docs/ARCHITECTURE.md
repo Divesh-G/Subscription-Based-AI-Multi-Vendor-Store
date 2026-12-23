@@ -49,7 +49,7 @@ sbmvs/
 - `ProductImage(product, image, sort)`
 - `Review(product, user, order_item, rating 1..5, text, created_at)`
 - `Cart(user)`, `CartItem(cart, product, qty)`
-- `Order(number SB-xxxxx, user, address snapshot, subtotal, delivery_fee, discount, total, payment_method, payment_status, is_plus, status, created_at)`; `OrderItem(order, product, vendor, qty, unit_price)`. One checkout can create one Order per vendor, grouped by `checkout_id`.
+- `Checkout(number SB-xxxxx, user, address snapshot, payment_method, payment_status, subtotal, delivery_fee, discount, total, is_plus, created_at)`: what the customer pays once. `Order(checkout, vendor, status, subtotal, delivery_fee, total, promised_by, packed/shipped/delivered/cancelled timestamps, cancelled_by)`: one per shop in the checkout, so each vendor moves only its own part. `OrderItem(order, product (kept null if deleted), title, image, options, unit_price, qty)` stores a snapshot. The status the customer sees is the slowest live shop order (all cancelled gives Cancelled).
 - `Coupon(code, kind[percent|flat], value, plus_only, valid_from, valid_to, active)`
 - `PlusPlan(name, period, price, trial_days)`; `PlusMembership(user, plan, status[trial|active|expired|cancelled], trial_ends_at, current_period_end)`
 - `Interaction(user, product, kind[view|cart|order|rating], value, ts)` for the recommender

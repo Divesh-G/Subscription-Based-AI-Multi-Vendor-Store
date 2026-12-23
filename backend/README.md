@@ -95,10 +95,11 @@ Invoke-RestMethod -Uri http://localhost:8000/api/auth/check/admin/ -Headers $h  
 | POST | `auth/refresh/` | anyone | `{refresh}` returns a new `access` |
 | GET/PATCH | `me/` | logged in | name and phone can be changed; email and role cannot |
 | GET/POST | `me/addresses/` | logged in | own addresses only; first one becomes the default |
+| GET | `locations/` | anyone | the 7 provinces and 77 districts used to check addresses |
 | GET | `auth/check/admin\|vendor\|customer/` | that role | test endpoints for the role guards (200 / 403) |
 | GET | `vendors/apply/` | vendor | form options (categories), own application, `can_apply` |
 | POST | `vendors/apply/` | vendor | multipart: `shop_name, main_category, about, pan_no, contact_mobile, logo?, registration_doc`; becomes `pending` |
-| GET | `vendor/summary/` | approved vendor | entry to the vendor area (403 while waiting or rejected) |
+| GET | `vendor/summary/` | approved vendor | V2: `stats` (sales this month, orders to pack, Plus to pack, live products) and `low_stock` |
 | GET | `admin/vendors/?status=pending\|active\|rejected` | admin | A2 table + `counts` per status |
 | GET | `admin/vendors/:id/` | admin | application detail |
 | GET | `admin/vendors/:id/document/` | admin | private registration document |
@@ -116,6 +117,14 @@ Invoke-RestMethod -Uri http://localhost:8000/api/auth/check/admin/ -Headers $h  
 | GET/POST | `admin/categories/` | admin | tree incl. inactive; create `{name, parent?}` (two levels) |
 | PATCH | `admin/categories/:id/` | admin | rename, sort, activate/deactivate |
 | GET/PUT | `admin/categories/:id/spec-template/` | admin | `{fields: [...]}`, rules in `apps/catalog/specs.py` |
+| GET/POST | `cart/` | customer | bag grouped by shop with totals; add `{product, qty, options}` (same product and options merge) |
+| PATCH/DELETE | `cart/items/:id/` | customer | change `{qty}` (1 to `MAX_QTY_PER_ITEM`, within stock) or remove |
+| POST | `checkout/` | customer | `{address, payment_method: cod, save_address?}`; one Checkout `SB-2xxxx`, one Order per shop, stock taken |
+| GET | `orders/?status=active\|delivered\|cancelled` | customer | own checkouts with a summary status and per-shop status |
+| GET | `orders/:number/` | customer | C7 detail: shops, items, timeline |
+| POST | `orders/:number/cancel/` | customer | `{order?}` cancels one shop's order or all; only while `placed`; stock goes back |
+| GET | `vendor/orders/?status=` | approved vendor | own orders: open first, then Plus, then oldest; `counts` and `next_actions` |
+| PATCH | `vendor/orders/:id/status/` | approved vendor | `{status}`; rules in `apps/orders/status.py` (placed→packed→shipped→delivered, placed→cancelled) |
 
 ## Layout
 
@@ -128,6 +137,8 @@ backend/
   apps/vendors/             Vendor (shop), apply, admin approve/reject (services.py), tests
   apps/catalog/             Category, SpecTemplate, Product (JSONB specs), Variant, ProductImage;
                             specs.py = template and spec rules (pure Python); seed_catalog command
+  apps/orders/              Cart, Checkout, Order (one per shop), OrderItem (snapshots);
+                            status.py = status machine (pure Python), services.py = place and change rules
   private_media/            registration documents, never served publicly (not in Git)
   apps/<others>/            empty for now, filled in by docs/BUILD_ORDER.md
   seed/                     seed_demo command (Step 13)

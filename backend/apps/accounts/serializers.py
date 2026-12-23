@@ -5,6 +5,7 @@ from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
 from .models import Address, User
+from .nepal import address_errors
 
 SELF_SIGNUP_ROLES = (User.Role.CUSTOMER, User.Role.VENDOR)
 
@@ -96,3 +97,11 @@ class AddressSerializer(serializers.ModelSerializer):
         if not 1 <= value <= 35:
             raise serializers.ValidationError("Ward must be between 1 and 35.")
         return value
+
+    def validate(self, attrs):
+        province = attrs.get("province", getattr(self.instance, "province", None))
+        district = attrs.get("district", getattr(self.instance, "district", None))
+        errors = address_errors(province, district)
+        if errors:
+            raise serializers.ValidationError(errors)
+        return attrs

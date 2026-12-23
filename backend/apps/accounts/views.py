@@ -6,6 +6,7 @@ from rest_framework_simplejwt.views import TokenObtainPairView
 
 from apps.common.permissions import IsAdmin, IsCustomer, IsVendor
 
+from .nepal import PROVINCES
 from .serializers import (
     AddressSerializer,
     LoginSerializer,
@@ -57,6 +58,15 @@ class AddressListCreateView(generics.ListCreateAPIView):
 
     def perform_create(self, serializer):
         serializer.save(user=self.request.user)
+
+
+class LocationsView(APIView):
+    """GET locations/ : provinces and their districts, for address forms."""
+
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request):
+        return Response([{"province": p, "districts": d} for p, d in PROVINCES.items()])
 
 
 class RoleCheckView(APIView):

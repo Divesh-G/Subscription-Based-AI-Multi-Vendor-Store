@@ -4,11 +4,11 @@ from django.core.validators import RegexValidator
 from django.db import models
 
 from apps.common.slugs import unique_slug
+from apps.common.validators import mobile_validator
 
 from .storage import PrivateStorage
 
 pan_validator = RegexValidator(r"^\d{9}$", "PAN must be exactly 9 digits.")
-mobile_validator = RegexValidator(r"^9[678]\d{8}$", "Enter a 10-digit Nepali mobile number, e.g. 98XXXXXXXX.")
 
 
 class Vendor(models.Model):

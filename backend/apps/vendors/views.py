@@ -1,5 +1,6 @@
 """Vendor application (V1), vendor area entry (V2) and admin approval (A2)."""
-from django.db.models import Count
+from django.db.models import Count, Sum
+from django.utils import timezone
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from rest_framework import generics, status
@@ -57,15 +58,34 @@ class VendorApplyView(APIView):
 
 
 class VendorSummaryView(APIView):
-    """GET vendor/summary/ : entry point of the vendor area (V2). Only approved shops.
+    """GET vendor/summary/ : the vendor dashboard (V2). Only approved shops.
 
-    Sales, orders and Trust Score are added in Steps 4 and 9.
+    sales_this_month = sum of order subtotals this calendar month, cancelled orders excluded.
+    Trust Score is added in Step 9.
     """
 
     permission_classes = [IsApprovedVendor]
+    LOW_STOCK = 5
 
     def get(self, request):
-        return Response({"shop": MyShopSerializer(request.user.vendor, context={"request": request}).data})
+        from apps.catalog.models import Product
+        from apps.orders.models import Order
+
+        shop = request.user.vendor
+        month_start = timezone.localdate().replace(day=1)
+        orders = Order.objects.filter(vendor=shop)
+        sales = orders.filter(placed_at__date__gte=month_start).exclude(status=Order.Status.CANCELLED)
+        low = Product.objects.filter(vendor=shop, status=Product.Status.ACTIVE, stock__lte=self.LOW_STOCK).order_by("stock")[:5]
+        return Response({
+            "shop": MyShopSerializer(shop, context={"request": request}).data,
+            "stats": {
+                "sales_this_month": sales.aggregate(s=Sum("subtotal"))["s"] or 0,
+                "orders_to_pack": orders.filter(status=Order.Status.PLACED).count(),
+                "plus_to_pack": orders.filter(status=Order.Status.PLACED, checkout__is_plus=True).count(),
+                "active_products": Product.objects.filter(vendor=shop, status=Product.Status.ACTIVE).count(),
+            },
+            "low_stock": [{"id": p.id, "title": p.title, "stock": p.stock} for p in low],
+        })
 
 
 class AdminVendorListView(generics.ListAPIView):

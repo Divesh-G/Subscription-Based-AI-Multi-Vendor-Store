@@ -1,0 +1,180 @@
+"""Cart, checkout and status changes. Kept out of the views so each rule is
+small, tested and easy to explain.
+
+Money:
+    shop subtotal = sum(unit_price * qty) of that shop's items
+    delivery fee  = DELIVERY_FEE_PER_SHOP for each shop in the bag
+    total         = sum(subtotals) + sum(delivery fees) - discount   (discount: Step 7)
+"""
+from datetime import timedelta
+from decimal import Decimal
+
+from django.conf import settings
+from django.db import transaction
+from django.db.models import F
+from django.utils import timezone
+
+from apps.catalog.models import Product
+from apps.vendors.models import Vendor
+
+from . import status as st
+from .models import Cart, CartItem, Checkout, Order, OrderItem
+
+
+class OrderError(Exception):
+    """A cart, checkout or order rule was broken. `field` names the input at fault."""
+
+    def __init__(self, message, field="detail"):
+        super().__init__(message)
+        self.field = field
+
+
+def buyable(product):
+    """A product can be bought if it is published and its shop is approved."""
+    return product.status == Product.Status.ACTIVE and product.vendor.status == Vendor.Status.ACTIVE
+
+
+def clean_options(product, options):
+    """Chosen variants must cover every variant field of the product with a real value."""
+    options = options if isinstance(options, dict) else {}
+    available = {}
+    for v in product.variants.all():
+        available.setdefault(v.key, []).append(v.value)
+    cleaned = {}
+    for key, values in available.items():
+        choice = options.get(key)
+        if choice not in values:
+            raise OrderError(f"Choose a {key}: {', '.join(values)}.", "options")
+        cleaned[key] = choice
+    return cleaned
+
+
+def get_cart(user):
+    return Cart.objects.get_or_create(user=user)[0]
+
+
+def add_to_cart(user, product, qty=1, options=None):
+    """Add a product (merging with the same product and options already in the bag)."""
+    if not buyable(product):
+        raise OrderError("This product is not available.", "product")
+    options = clean_options(product, options)
+    cart = get_cart(user)
+    item = next((i for i in cart.items.filter(product=product) if i.options == options), None)
+    new_qty = (item.qty if item else 0) + qty
+    check_qty(product, new_qty)
+    if item:
+        item.qty = new_qty
+        item.save(update_fields=["qty"])
+    else:
+        item = CartItem.objects.create(cart=cart, product=product, options=options, qty=qty)
+    return item
+
+
+def check_qty(product, qty):
+    if qty < 1:
+        raise OrderError("Quantity must be at least 1.", "qty")
+    if qty > settings.MAX_QTY_PER_ITEM:
+        raise OrderError(f"You can buy up to {settings.MAX_QTY_PER_ITEM} of one item.", "qty")
+    if qty > product.stock:
+        raise OrderError(f"Only {product.stock} left in stock.", "qty")
+
+
+def group_by_shop(items):
+    """[(vendor, [items...]), ...] in the order shops were first added."""
+    groups = {}
+    for item in items:
+        groups.setdefault(item.product.vendor_id, (item.product.vendor, []))[1].append(item)
+    return list(groups.values())
+
+
+def price_groups(groups):
+    """Subtotal, delivery fee and total per shop and overall. Prices are the current product prices."""
+    fee = Decimal(settings.DELIVERY_FEE_PER_SHOP)
+    shops, subtotal, delivery = [], Decimal(0), Decimal(0)
+    for vendor, items in groups:
+        shop_sub = sum((i.product.price * i.qty for i in items), Decimal(0))
+        shops.append({"vendor": vendor, "items": items, "subtotal": shop_sub, "delivery_fee": fee, "total": shop_sub + fee})
+        subtotal += shop_sub
+        delivery += fee
+    return {"shops": shops, "subtotal": subtotal, "delivery_fee": delivery, "discount": Decimal(0),
+            "total": subtotal + delivery}
+
+
+@transaction.atomic
+def place_checkout(user, address, payment_method):
+    """Turn the bag into one Checkout with one Order per shop.
+
+    Locks the products, checks stock again, copies prices, takes stock off and
+    empties the bag. All or nothing: if any line fails, nothing is saved.
+    """
+    if payment_method != Checkout.PaymentMethod.COD:
+        raise OrderError("Only cash on delivery is available for now.", "payment_method")
+    cart = get_cart(user)
+    items = list(cart.items.select_related("product__vendor").order_by("added_at", "id"))
+    if not items:
+        raise OrderError("Your bag is empty.")
+
+    locked = Product.objects.select_related("vendor").select_for_update(of=("self",))
+    locked = {p.pk: p for p in locked.filter(pk__in=[i.product_id for i in items]).order_by("pk")}
+    for item in items:
+        product = item.product = locked[item.product_id]  # fresh, locked row: stock cannot change under us
+        if not buyable(product):
+            raise OrderError(f"{product.title} is no longer available. Remove it from your bag.")
+        if item.qty > product.stock:
+            raise OrderError(f"Only {product.stock} of {product.title} left. Change the quantity in your bag.")
+
+    priced = price_groups(group_by_shop(items))
+    checkout = Checkout.objects.create(
+        user=user, address=address, payment_method=payment_method,
+        subtotal=priced["subtotal"], delivery_fee=priced["delivery_fee"],
+        discount=priced["discount"], total=priced["total"],
+    )
+    promised = timezone.localdate() + timedelta(days=settings.DELIVERY_PROMISE_DAYS)
+    for shop in priced["shops"]:
+        order = Order.objects.create(
+            checkout=checkout, vendor=shop["vendor"], subtotal=shop["subtotal"],
+            delivery_fee=shop["delivery_fee"], total=shop["total"], promised_by=promised,
+        )
+        for item in shop["items"]:
+            p = item.product
+            cover = p.images.first()
+            OrderItem.objects.create(
+                order=order, product=p, title=p.title, image=cover.image.url if cover else "",
+                options=item.options, unit_price=p.price, qty=item.qty,
+            )
+            Product.objects.filter(pk=p.pk).update(stock=F("stock") - item.qty)
+    cart.items.all().delete()
+    return checkout
+
+
+STAMP = {st.PACKED: "packed_at", st.SHIPPED: "shipped_at", st.DELIVERED: "delivered_at", st.CANCELLED: "cancelled_at"}
+
+
+@transaction.atomic
+def change_status(order, new_status, actor):
+    """Move one shop order along the status machine (status.py).
+
+    Cancelling puts the stock back. Cash on delivery counts as paid once
+    every non-cancelled order of the checkout is delivered.
+    """
+    order = Order.objects.select_for_update().get(pk=order.pk)
+    try:
+        st.check(order.status, new_status, actor)
+    except st.TransitionError as exc:
+        raise OrderError(str(exc), "status")
+    order.status = new_status
+    setattr(order, STAMP[new_status], timezone.now())
+    fields = ["status", STAMP[new_status]]
+    if new_status == st.CANCELLED:
+        order.cancelled_by = actor
+        fields.append("cancelled_by")
+        for item in order.items.exclude(product=None):
+            Product.objects.filter(pk=item.product_id).update(stock=F("stock") + item.qty)
+    order.save(update_fields=fields)
+
+    checkout = order.checkout
+    if checkout.payment_method == Checkout.PaymentMethod.COD and new_status == st.DELIVERED:
+        if st.summary(checkout.orders.values_list("status", flat=True)) == st.DELIVERED:
+            checkout.payment_status = Checkout.PaymentStatus.PAID
+            checkout.save(update_fields=["payment_status"])
+    return order
