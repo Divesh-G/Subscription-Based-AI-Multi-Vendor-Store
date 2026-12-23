@@ -2,11 +2,19 @@
 import { useEffect, useState } from 'react';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { OrderChip, Timeline } from '../../components/OrderStatus.jsx';
+import Note from '../../components/Note.jsx';
 import Photo from '../../components/Photo.jsx';
 import SiteFooter from '../../components/SiteFooter.jsx';
 import SiteHeader from '../../components/SiteHeader.jsx';
 import { api } from '../../lib/api.js';
 import { optionText, rs } from '../../lib/format.js';
+import { startPayment } from '../../lib/pay.js';
+
+const RESULT = {
+  paid: ['Paid', 'Your payment was received. The shops will now pack your order.'],
+  failed: ['Not paid', 'The payment did not go through and no money was taken. Try again below.'],
+  pending: ['Checking', 'We could not confirm the payment yet. Refresh this page in a minute.'],
+};
 
 export default function Order() {
   const { number } = useParams();
@@ -18,6 +26,17 @@ export default function Order() {
   useEffect(() => {
     api(`/orders/${number}/`).then(setC).catch((e) => setError(e.status === 404 ? 'Order not found.' : e.message));
   }, [number]);
+
+  async function pay() {
+    setBusy(true);
+    setError('');
+    try {
+      await startPayment(number, c.payment_method); // leaves the site
+    } catch (e) {
+      setError([].concat(e.data?.detail || e.data?.provider || e.message).join(' '));
+      setBusy(false);
+    }
+  }
 
   async function cancel() {
     if (!window.confirm('Cancel every shop order that has not been packed yet?')) return;
@@ -34,6 +53,8 @@ export default function Order() {
 
   const cancellable = c?.orders.filter((o) => o.can_cancel).length || 0;
   const addr = c?.address;
+  // The redirect only says what the customer saw; the order data says what the server verified.
+  const result = c && (c.payment_status === 'paid' ? (params.get('payment') ? 'paid' : null) : params.get('payment'));
 
   return (
     <>
@@ -49,6 +70,7 @@ export default function Order() {
               <h1 className="page-title">{params.get('placed') ? <>Order placed. <em>Thank you.</em></> : <>Order <em>{c.number}</em></>}</h1>
               <OrderChip status={c.status} />
             </div>
+            {RESULT[result] && <Note title={RESULT[result][0]}>{RESULT[result][1]}</Note>}
             <div className="grid items-start gap-[clamp(24px,4vw,56px)] lg:grid-cols-[minmax(0,1fr)_330px]">
               <div className="grid gap-4">
                 {c.orders.map((o) => (
@@ -78,11 +100,19 @@ export default function Order() {
                   <h2 id="pay" className="box-title">Payment</h2>
                   <dl className="grid grid-cols-[110px_1fr] gap-y-2 text-[14.5px] [&>dd]:font-bold [&>dt]:text-mute">
                     <dt>Method</dt><dd>{c.payment_method_label}</dd>
-                    <dt>Status</dt><dd className="capitalize">{c.payment_status}</dd>
+                    <dt>Status</dt><dd className={c.payment_status === 'paid' ? 'text-good' : ''}>{c.payment_status === 'paid' ? 'Paid' : 'Not paid yet'}</dd>
                     <dt>Subtotal</dt><dd>{rs(c.subtotal)}</dd>
                     <dt>Delivery</dt><dd>{rs(c.delivery_fee)}</dd>
                     <dt>Total</dt><dd>{rs(c.total)}</dd>
                   </dl>
+                  {c.can_pay && (
+                    <>
+                      <button type="button" className="btn btn-solid btn-full mt-5" onClick={pay} disabled={busy}>
+                        Pay {rs(c.total)} with {c.payment_method_label}
+                      </button>
+                      <p className="mt-2 text-[13px] text-mute">Shops start packing once the payment is confirmed.</p>
+                    </>
+                  )}
                 </section>
                 <section className="box" aria-labelledby="to">
                   <h2 id="to" className="box-title">Deliver to</h2>

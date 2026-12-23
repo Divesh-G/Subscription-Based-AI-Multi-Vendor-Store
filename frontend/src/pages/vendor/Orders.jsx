@@ -87,6 +87,9 @@ export default function Orders() {
                             {ACTION[forward]}
                           </button>
                         )}
+                        {!forward && o.status === 'placed' && o.payment_status === 'unpaid' && (
+                          <span className="text-[13px] text-mute">Awaiting payment</span>
+                        )}
                         {o.next_actions.includes('cancelled') && (
                           <button type="button" className="ml-3 text-[13px] font-semibold underline underline-offset-4" disabled={busy === o.id} onClick={() => move(o, 'cancelled')}>
                             Cancel

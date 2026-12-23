@@ -6,6 +6,7 @@
 Who may move an order:
     vendor:   Placed->Packed, Packed->Shipped, Shipped->Delivered, Placed->Cancelled
     customer: Placed->Cancelled only
+    system:   Placed->Cancelled only (an online payment that never arrived)
 """
 PLACED, PACKED, SHIPPED, DELIVERED, CANCELLED = "placed", "packed", "shipped", "delivered", "cancelled"
 STEPS = [PLACED, PACKED, SHIPPED, DELIVERED]
@@ -20,6 +21,7 @@ NEXT = {
 ALLOWED_FOR = {
     "vendor": {PACKED, SHIPPED, DELIVERED, CANCELLED},
     "customer": {CANCELLED},
+    "system": {CANCELLED},
 }
 
 

@@ -61,6 +61,11 @@ class Checkout(models.Model):
     def __str__(self):
         return self.number or f"checkout {self.pk}"
 
+    @property
+    def awaiting_online_payment(self):
+        """Khalti or eSewa chosen but not paid yet: shops must not pack it."""
+        return self.payment_method != self.PaymentMethod.COD and self.payment_status == self.PaymentStatus.UNPAID
+
     def save(self, *args, **kwargs):
         super().save(*args, **kwargs)
         if not self.number:
@@ -91,7 +96,8 @@ class Order(models.Model):
     shipped_at = models.DateTimeField(null=True, blank=True)
     delivered_at = models.DateTimeField(null=True, blank=True)
     cancelled_at = models.DateTimeField(null=True, blank=True)
-    cancelled_by = models.CharField(max_length=10, blank=True, choices=[("customer", "Customer"), ("vendor", "Vendor")])
+    cancelled_by = models.CharField(max_length=10, blank=True,
+                                    choices=[("customer", "Customer"), ("vendor", "Vendor"), ("system", "Payment timeout")])
 
     class Meta:
         ordering = ["-placed_at"]

@@ -162,3 +162,17 @@ PRODUCT_MAX_IMAGES = int(os.environ.get("PRODUCT_MAX_IMAGES", "6"))
 DELIVERY_FEE_PER_SHOP = int(os.environ.get("DELIVERY_FEE_PER_SHOP", "100"))
 DELIVERY_PROMISE_DAYS = int(os.environ.get("DELIVERY_PROMISE_DAYS", "3"))
 MAX_QTY_PER_ITEM = int(os.environ.get("MAX_QTY_PER_ITEM", "10"))
+
+# Payments (Step 5). Sandbox URLs by default; switch them in .env for production.
+FRONTEND_URL = os.environ.get("FRONTEND_URL", "http://localhost:5173")  # where the browser lands after paying
+BACKEND_URL = os.environ.get("BACKEND_URL", "http://localhost:8000")    # gateways send the browser back here
+PAYMENT_TIMEOUT_MINUTES = int(os.environ.get("PAYMENT_TIMEOUT_MINUTES", "60"))  # unpaid online orders are then cancelled
+GATEWAY_TIMEOUT_SECONDS = int(os.environ.get("GATEWAY_TIMEOUT_SECONDS", "15"))
+# Khalti ePayment v2. Sandbox key: live_secret_key from https://develop-admin.khalti.com (see docs.khalti.com). Empty = Khalti hidden.
+KHALTI_SECRET_KEY = os.environ.get("KHALTI_SECRET_KEY", "")
+KHALTI_BASE_URL = os.environ.get("KHALTI_BASE_URL", "https://dev.khalti.com/api/v2/")
+# eSewa ePay v2. The defaults are eSewa's public test merchant (EPAYTEST), not a real secret.
+ESEWA_PRODUCT_CODE = os.environ.get("ESEWA_PRODUCT_CODE", "EPAYTEST")
+ESEWA_SECRET_KEY = os.environ.get("ESEWA_SECRET_KEY", "8gBm/:&EnhH.1/q")
+ESEWA_FORM_URL = os.environ.get("ESEWA_FORM_URL", "https://rc-epay.esewa.com.np/api/epay/main/v2/form")
+ESEWA_STATUS_URL = os.environ.get("ESEWA_STATUS_URL", "https://rc.esewa.com.np/api/epay/transaction/status/")

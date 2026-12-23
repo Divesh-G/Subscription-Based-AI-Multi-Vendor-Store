@@ -107,8 +107,10 @@ def place_checkout(user, address, payment_method):
     Locks the products, checks stock again, copies prices, takes stock off and
     empties the bag. All or nothing: if any line fails, nothing is saved.
     """
-    if payment_method != Checkout.PaymentMethod.COD:
-        raise OrderError("Only cash on delivery is available for now.", "payment_method")
+    from apps.payments.services import method_available  # payments imports orders, so import here
+
+    if not method_available(payment_method):
+        raise OrderError("That payment method is not available right now.", "payment_method")
     cart = get_cart(user)
     items = list(cart.items.select_related("product__vendor").order_by("added_at", "id"))
     if not items:
@@ -155,13 +157,16 @@ def change_status(order, new_status, actor):
     """Move one shop order along the status machine (status.py).
 
     Cancelling puts the stock back. Cash on delivery counts as paid once
-    every non-cancelled order of the checkout is delivered.
+    every non-cancelled order of the checkout is delivered. An online order
+    cannot be packed before its payment is verified.
     """
-    order = Order.objects.select_for_update().get(pk=order.pk)
+    order = Order.objects.select_related("checkout").select_for_update(of=("self",)).get(pk=order.pk)
     try:
         st.check(order.status, new_status, actor)
     except st.TransitionError as exc:
         raise OrderError(str(exc), "status")
+    if new_status == st.PACKED and order.checkout.awaiting_online_payment:
+        raise OrderError("Wait until the customer has paid online before packing.", "status")
     order.status = new_status
     setattr(order, STAMP[new_status], timezone.now())
     fields = ["status", STAMP[new_status]]

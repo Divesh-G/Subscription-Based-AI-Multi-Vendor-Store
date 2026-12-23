@@ -130,11 +130,18 @@ class CheckoutDetailSerializer(CheckoutListSerializer):
 
     orders = ShopOrderSerializer(many=True)
     payment_method_label = serializers.CharField(source="get_payment_method_display")
+    can_pay = serializers.SerializerMethodField()
 
     class Meta(CheckoutListSerializer.Meta):
         fields = CheckoutListSerializer.Meta.fields + [
-            "address", "subtotal", "delivery_fee", "discount", "is_plus", "payment_method_label", "orders",
+            "address", "subtotal", "delivery_fee", "discount", "is_plus", "payment_method_label", "can_pay", "orders",
         ]
+
+    def get_can_pay(self, c):
+        """Show "Pay now" on C7: online order, unpaid, still alive, gateway set up."""
+        from apps.payments.services import awaiting_payment, method_available
+
+        return awaiting_payment(c) and method_available(c.payment_method)
 
 
 class VendorOrderSerializer(serializers.ModelSerializer):
@@ -163,7 +170,11 @@ class VendorOrderSerializer(serializers.ModelSerializer):
                 "landmark": a.get("landmark", "")}
 
     def get_next_actions(self, o):
-        return st.allowed_next(o.status, "vendor")
+        """Buttons V5 shows. Packing waits for a verified online payment."""
+        actions = st.allowed_next(o.status, "vendor")
+        if o.checkout.awaiting_online_payment:
+            actions = [a for a in actions if a != st.PACKED]
+        return actions
 
 
 class StatusChangeSerializer(serializers.Serializer):

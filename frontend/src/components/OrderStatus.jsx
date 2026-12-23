@@ -21,7 +21,7 @@ function when(iso) {
 /** Placed → Packed → Shipped → Delivered, filled squares for steps done (prototype C7). */
 export function Timeline({ order }) {
   if (order.status === 'cancelled') {
-    return <p className="text-[14px] font-semibold text-bad">Cancelled {order.cancelled_by === 'vendor' ? 'by the shop' : 'by you'} · {when(order.cancelled_at)}</p>;
+    return <p className="text-[14px] font-semibold text-bad">Cancelled {{ vendor: 'by the shop', system: 'because payment did not arrive' }[order.cancelled_by] || 'by you'} · {when(order.cancelled_at)}</p>;
   }
   const reached = STEPS.findIndex(([s]) => s === order.status);
   return (

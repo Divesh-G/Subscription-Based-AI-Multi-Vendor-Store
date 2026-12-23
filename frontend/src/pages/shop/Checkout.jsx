@@ -1,6 +1,7 @@
 /**
  * C6 Checkout (/checkout): delivery address (saved or new) and payment.
- * Step 4 offers cash on delivery; Khalti and eSewa sandbox are added in Step 5.
+ * Online methods: the order is placed first (unpaid), then the browser goes to Khalti or eSewa.
+ * If the gateway cannot be reached the order page offers "Pay now" again.
  */
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useNavigate } from 'react-router-dom';
@@ -13,6 +14,7 @@ import SiteHeader from '../../components/SiteHeader.jsx';
 import StepBar from '../../components/StepBar.jsx';
 import { api } from '../../lib/api.js';
 import { rs } from '../../lib/format.js';
+import { startPayment } from '../../lib/pay.js';
 
 const NEW = 'new';
 
@@ -29,11 +31,17 @@ export default function Checkout() {
   const [choice, setChoice] = useState(NEW);
   const [a, setA] = useState({ full_name: user.name || '', phone: user.phone || '', province: '', district: '', municipality: '', ward: '', landmark: '' });
   const [saveAddress, setSaveAddress] = useState(true);
+  const [methods, setMethods] = useState([]);
+  const [method, setMethod] = useState('');
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     api('/locations/', { auth: false }).then(setLocations);
+    api('/payments/methods/', { auth: false }).then(({ methods: list }) => {
+      setMethods(list);
+      setMethod(list.find((m) => m.available)?.code || 'cod');
+    });
     api('/me/addresses/').then((list) => {
       setSaved(list);
       const def = list.find((x) => x.is_default) || list[0];
@@ -62,10 +70,18 @@ export default function Checkout() {
     try {
       const res = await api('/checkout/', {
         method: 'POST',
-        body: { address: addressToSend(), payment_method: 'cod', save_address: choice === NEW && saveAddress },
+        body: { address: addressToSend(), payment_method: method, save_address: choice === NEW && saveAddress },
       });
       await reload();
-      navigate(`/orders/${res.number}?placed=1`, { replace: true });
+      if (method === 'cod') {
+        navigate(`/orders/${res.number}?placed=1`, { replace: true });
+        return;
+      }
+      try {
+        await startPayment(res.number, method); // leaves the site
+      } catch {
+        navigate(`/orders/${res.number}?payment=failed`, { replace: true });
+      }
     } catch (error) {
       setErr(error);
       setBusy(false);
@@ -127,14 +143,22 @@ export default function Checkout() {
             )}
 
             <h2 className="section-title mt-8">Payment</h2>
-            <label className="flex min-h-[64px] items-center gap-3 border-[1.5px] border-forest bg-sand-lt/60 p-4">
-              <input type="radio" checked readOnly className="h-4 w-4 accent-forest" />
-              <span>
-                <b className="block text-[15.5px]">Cash on delivery</b>
-                <small className="text-[13.5px] text-mute">Pay the delivery person when your order arrives</small>
-              </span>
-            </label>
-            <p className="mt-2 text-[12.5px] text-mute">Khalti and eSewa are coming soon.</p>
+            <fieldset>
+              <legend className="sr-only">Choose how to pay</legend>
+              {methods.map((m) => (
+                <label key={m.code} className={`mb-2 flex min-h-[64px] items-center gap-3 border-[1.5px] p-4 ${
+                  !m.available ? 'cursor-not-allowed border-line bg-white opacity-60' : method === m.code ? 'cursor-pointer border-forest bg-sand-lt/60' : 'cursor-pointer border-line bg-white'}`}>
+                  <input type="radio" name="pay" value={m.code} checked={method === m.code} disabled={!m.available} onChange={() => setMethod(m.code)} className="h-4 w-4 accent-forest" />
+                  <span>
+                    <b className="block text-[15.5px]">{m.label}</b>
+                    <small className="text-[13.5px] text-mute">{m.available ? m.note : 'Not available right now'}</small>
+                  </span>
+                </label>
+              ))}
+            </fieldset>
+            {method && method !== 'cod' && (
+              <p className="mt-1 text-[12.5px] text-mute">You will go to {methods.find((m) => m.code === method)?.label} to pay, then come back here. Sandbox: no real money moves.</p>
+            )}
           </div>
 
           <aside className="box" aria-labelledby="your-order">
@@ -153,7 +177,7 @@ export default function Checkout() {
                 <div className="mt-3 flex justify-between border-t-[1.5px] border-forest pt-4 text-[18px] font-extrabold">
                   <span>Total</span><span className="tabular-nums">{rs(cart.total)}</span>
                 </div>
-                <button type="submit" className="btn btn-solid btn-full mt-5" disabled={busy}>{busy ? 'Placing order…' : `Place order · ${rs(cart.total)}`}</button>
+                <button type="submit" className="btn btn-solid btn-full mt-5" disabled={busy || !method}>{busy ? 'Placing order…' : method && method !== 'cod' ? `Pay ${rs(cart.total)}` : `Place order · ${rs(cart.total)}`}</button>
               </>
             )}
           </aside>

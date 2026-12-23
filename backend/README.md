@@ -124,6 +124,11 @@ Invoke-RestMethod -Uri http://localhost:8000/api/auth/check/admin/ -Headers $h  
 | GET | `orders/:number/` | customer | C7 detail: shops, items, timeline |
 | POST | `orders/:number/cancel/` | customer | `{order?}` cancels one shop's order or all; only while `placed`; stock goes back |
 | GET | `vendor/orders/?status=` | approved vendor | own orders: open first, then Plus, then oldest; `counts` and `next_actions` |
+| GET | `payments/methods/` | anyone | Khalti, eSewa, COD with `available` (Khalti needs `KHALTI_SECRET_KEY`) |
+| POST | `payments/khalti\|esewa/initiate/` | customer | `{number}`; Khalti gives `{type: redirect, url}`, eSewa gives `{type: form, url, fields}` to POST |
+| GET | `payments/khalti/callback/?pidx=` | gateway redirect | checks with Khalti lookup (status and amount), then redirects to `/orders/:number?payment=paid\|failed\|pending` |
+| GET | `payments/esewa/callback/?data=` | gateway redirect | checks the HMAC signature, uuid and amount, then redirects the same way |
+| GET | `payments/esewa/failed/:ref/` | gateway redirect | asks the eSewa status API; otherwise the attempt is failed and the customer can retry |
 | PATCH | `vendor/orders/:id/status/` | approved vendor | `{status}`; rules in `apps/orders/status.py` (placed→packed→shipped→delivered, placed→cancelled) |
 
 ## Layout
@@ -139,6 +144,8 @@ backend/
                             specs.py = template and spec rules (pure Python); seed_catalog command
   apps/orders/              Cart, Checkout, Order (one per shop), OrderItem (snapshots);
                             status.py = status machine (pure Python), services.py = place and change rules
+  apps/payments/            Payment (one row per attempt); gateways.py = Khalti and eSewa calls and the
+                            eSewa HMAC signature; services.py = verify and mark paid; expire_unpaid command
   private_media/            registration documents, never served publicly (not in Git)
   apps/<others>/            empty for now, filled in by docs/BUILD_ORDER.md
   seed/                     seed_demo command (Step 13)

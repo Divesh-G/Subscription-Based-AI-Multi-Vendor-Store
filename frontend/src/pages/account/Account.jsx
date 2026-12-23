@@ -1,7 +1,8 @@
 /** C10 Account (/account): orders with status tabs, saved addresses. Wishlist and Plus card come later. */
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext.jsx';
+import Note from '../../components/Note.jsx';
 import { OrderChip } from '../../components/OrderStatus.jsx';
 import SiteFooter from '../../components/SiteFooter.jsx';
 import SiteHeader from '../../components/SiteHeader.jsx';
@@ -13,6 +14,7 @@ const TABS = [['', 'All'], ['active', 'Active'], ['delivered', 'Delivered'], ['c
 
 export default function Account() {
   const { user } = useAuth();
+  const [params] = useSearchParams();
   const [section, setSection] = useState('orders');
   const [tab, setTab] = useState('');
   const [orders, setOrders] = useState(null);
@@ -34,6 +36,9 @@ export default function Account() {
       <main className="mx-auto max-w-6xl px-6 pb-20 pt-6">
         <p className="mb-[18px] text-[13px] text-mute"><Link to="/" className="hover:underline">Home</Link> / <b className="font-bold text-forest">Account</b></p>
         <h1 className="page-title mb-8">Hello, <em>{first}</em></h1>
+        {params.get('payment') === 'failed' && (
+          <Note title="Not paid">We could not confirm that payment, so no order was marked paid. Open the order below to try again.</Note>
+        )}
         <div className="grid items-start gap-[clamp(24px,4vw,44px)] lg:grid-cols-[230px_minmax(0,1fr)]">
           <nav aria-label="Account" className="box py-3">
             {nav.map(([key, label, n]) => (

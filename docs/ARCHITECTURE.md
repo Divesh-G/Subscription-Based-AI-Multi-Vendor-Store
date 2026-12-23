@@ -50,6 +50,7 @@ sbmvs/
 - `Review(product, user, order_item, rating 1..5, text, created_at)`
 - `Cart(user)`, `CartItem(cart, product, qty)`
 - `Checkout(number SB-xxxxx, user, address snapshot, payment_method, payment_status, subtotal, delivery_fee, discount, total, is_plus, created_at)`: what the customer pays once. `Order(checkout, vendor, status, subtotal, delivery_fee, total, promised_by, packed/shipped/delivered/cancelled timestamps, cancelled_by)`: one per shop in the checkout, so each vendor moves only its own part. `OrderItem(order, product (kept null if deleted), title, image, options, unit_price, qty)` stores a snapshot. The status the customer sees is the slowest live shop order (all cancelled gives Cancelled).
+- `Payment(checkout, provider[khalti|esewa], ref (our id sent to the gateway), pidx, amount, status[initiated|completed|failed], gateway_txn, raw JSONB, verified_at)`: one row per attempt. The checkout becomes paid only when the gateway confirms it (Khalti lookup API, eSewa signed response or status API) and the amount matches. Online orders cannot be packed before that; unpaid ones are cancelled after `PAYMENT_TIMEOUT_MINUTES` by `expire_unpaid`, which asks the gateway first.
 - `Coupon(code, kind[percent|flat], value, plus_only, valid_from, valid_to, active)`
 - `PlusPlan(name, period, price, trial_days)`; `PlusMembership(user, plan, status[trial|active|expired|cancelled], trial_ends_at, current_period_end)`
 - `Interaction(user, product, kind[view|cart|order|rating], value, ts)` for the recommender
@@ -66,7 +67,7 @@ Recommend: `GET recommendations/?for=home|product&product=:slug`
 Compare: `GET products/:slug/compare/?budget=&min_ram=&rank=cheapest|balanced|trusted` returns offers with labels, reasons, alternatives; `GET products/match/?title=&category=&specs=` (used when a vendor adds a product)
 Classify: `POST classify/` with `{title, description, price}` returns `{category, confidence, price_ok, range}`
 Cart/Orders: `GET/POST/PATCH/DELETE cart/`, `POST checkout/`, `GET orders/`, `GET orders/:number/`, `POST orders/:number/cancel/`
-Payments: `POST payments/khalti/initiate/`, `GET payments/khalti/callback/`, `POST payments/esewa/initiate/`, `GET payments/esewa/callback/`
+Payments: `GET payments/methods/`, `POST payments/khalti/initiate/`, `GET payments/khalti/callback/`, `POST payments/esewa/initiate/`, `GET payments/esewa/callback/`, `GET payments/esewa/failed/:ref/` (initiate takes `{number}` of an already placed checkout)
 Plus: `GET plus/plans/`, `POST plus/start-trial/`, `POST plus/subscribe/`, `POST plus/cancel/`, `GET plus/me/`
 Vendor: `POST vendors/apply/`, `GET vendor/summary/`, `GET/POST vendor/products/`, `PATCH vendor/products/:id/`, `GET vendor/orders/?status=`, `PATCH vendor/orders/:id/status/`, `GET vendor/trust-score/`, `GET vendor-plans/`
 Admin: `GET admin/summary/`, `GET admin/vendors/?status=`, `POST admin/vendors/:id/approve|reject/`, `GET admin/matches/?status=borderline`, `POST admin/matches/:id/confirm|split/`, `GET/PATCH admin/plus-plans/`, `GET/PATCH admin/vendor-plans/`, `GET/POST admin/coupons/`, `GET/PUT admin/categories/:id/spec-template/`, `GET admin/algorithm-results/`, `POST admin/algorithm-results/run/`, `GET admin/flags/`

@@ -131,12 +131,18 @@ PostgreSQL runs as a Windows service, so it starts by itself when the computer s
 
 | URL | What it is |
 |---|---|
-| http://localhost:5173 | The React website (only a placeholder page in Step 1) |
+| http://localhost:5173 | The React website (shop, vendor area, admin area) |
 | http://localhost:8000/api/auth/register/ | Sign-up form (role: `customer` or `vendor`) |
 | http://localhost:8000/api/auth/login/ | Log in and get `access` and `refresh` tokens |
 | http://localhost:8000/django-admin/ | Django admin: log in with your superuser to see Users and Addresses |
 
 The two API pages are DRF's built-in forms. Scroll down, fill in the JSON or the form, and press **POST**.
+
+### Test payments (sandbox, no real money)
+- **eSewa** works without setup (eSewa's public test merchant `EPAYTEST`). On the eSewa page log in with a test eSewa ID `9806800001` to `9806800005`, password `Nepal@123`, token `123456`. If these stop working, check the current test accounts on developer.esewa.com.np.
+- **Khalti** is hidden until you add a key. Sign up as a merchant at https://develop-admin.khalti.com (login OTP `987654`), copy the **live_secret_key** of that sandbox account into `backend\.env` as `KHALTI_SECRET_KEY=...` and restart the backend. Pay with test Khalti ID `9800000000` to `9800000005`, MPIN `1111`, OTP `987654`.
+- **Cash on delivery** is marked paid when every shop has delivered.
+- Online orders that stay unpaid for `PAYMENT_TIMEOUT_MINUTES` (60) are cancelled by `python manage.py expire_unpaid`. Run it by hand, or schedule it in Windows Task Scheduler every 15 minutes.
 
 ### Stop everything
 Press `Ctrl + C` in each terminal. PostgreSQL can keep running.
