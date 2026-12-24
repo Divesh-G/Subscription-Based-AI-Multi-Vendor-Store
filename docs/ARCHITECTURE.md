@@ -47,7 +47,7 @@ sbmvs/
 - `Product(vendor, category, title, slug, description, price, mrp, stock, specs JSONB, group FK null, status[draft|active|flagged], created_at)`
 - `ProductGroup(id, canonical_title, category)`; products in a group are the same item sold by different vendors. `Variant` rows (colour, size) hang off a product.
 - `ProductImage(product, image, sort)`
-- `Review(product, user, order_item, rating 1..5, text, created_at)`
+- `Review(product (null if deleted), vendor, user, order_item (the delivered purchase), rating 1..5, text, is_hidden, created_at)`: one per customer and product, only after that product's shop order is Delivered. `vendor` keeps the review for the shop's Trust Score if the product is deleted. `Product.rating_avg` and `rating_count` are kept up to date from visible reviews.
 - `Cart(user)`, `CartItem(cart, product, qty)`
 - `Checkout(number SB-xxxxx, user, address snapshot, payment_method, payment_status, subtotal, delivery_fee, discount, total, is_plus, created_at)`: what the customer pays once. `Order(checkout, vendor, status, subtotal, delivery_fee, total, promised_by, packed/shipped/delivered/cancelled timestamps, cancelled_by)`: one per shop in the checkout, so each vendor moves only its own part. `OrderItem(order, product (kept null if deleted), title, image, options, unit_price, qty)` stores a snapshot. The status the customer sees is the slowest live shop order (all cancelled gives Cancelled).
 - `Payment(checkout, provider[khalti|esewa], ref (our id sent to the gateway), pidx, amount, status[initiated|completed|failed], gateway_txn, raw JSONB, verified_at)`: one row per attempt. The checkout becomes paid only when the gateway confirms it (Khalti lookup API, eSewa signed response or status API) and the amount matches. Online orders cannot be packed before that; unpaid ones are cancelled after `PAYMENT_TIMEOUT_MINUTES` by `expire_unpaid`, which asks the gateway first.
@@ -61,7 +61,7 @@ sbmvs/
 
 ## REST API (prefix /api, JSON, JWT bearer)
 Auth: `POST auth/register/`, `POST auth/login/`, `POST auth/refresh/`, `GET/PATCH me/`, `GET/POST me/addresses/`
-Catalog: `GET home/`, `GET categories/`, `GET categories/:id/spec-template/`, `GET products/?category=&q=&min_price=&max_price=&min_trust=&delivery=&sort=`, `GET products/:slug/`, `GET products/:slug/reviews/`, `POST products/:slug/reviews/`, `GET vendors/:slug/`
+Catalog: `GET home/`, `GET categories/`, `GET categories/:id/spec-template/`, `GET products/?category=&q=&min_price=&max_price=&min_trust=&delivery=&sort=`, `GET products/:slug/`, `GET products/:slug/reviews/`, `POST products/:slug/reviews/`, `PATCH/DELETE reviews/:id/`, `PATCH admin/reviews/:id/` (hide), `GET vendors/:slug/`
 Search: `GET search/?q=&category=&min_trust=&sort=` returns `{corrected_query, results}`
 Recommend: `GET recommendations/?for=home|product&product=:slug`
 Compare: `GET products/:slug/compare/?budget=&min_ram=&rank=cheapest|balanced|trusted` returns offers with labels, reasons, alternatives; `GET products/match/?title=&category=&specs=` (used when a vendor adds a product)

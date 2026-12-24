@@ -93,6 +93,9 @@ class Product(models.Model):
     stock = models.PositiveIntegerField(default=0)
     specs = models.JSONField(default=dict, blank=True)
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.DRAFT)
+    # Kept up to date by apps/reviews/services.refresh_rating: mean of visible reviews and how many.
+    rating_avg = models.DecimalField(max_digits=3, decimal_places=2, default=0)
+    rating_count = models.PositiveIntegerField(default=0)
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 

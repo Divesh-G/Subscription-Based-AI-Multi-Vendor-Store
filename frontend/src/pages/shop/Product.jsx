@@ -1,12 +1,14 @@
 /**
- * C3 Product detail, Step 3 shell: gallery, price, variants, specs, description.
- * Trust Score (Step 9), compare band (Step 11) and reviews (Step 6) come later.
+ * C3 Product detail: gallery, price, variants, specs, description, reviews (Step 6).
+ * Trust Score (Step 9) and the compare band (Step 11) come later.
  */
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import { useCart } from '../../cart/CartContext.jsx';
 import QtyStepper from '../../components/QtyStepper.jsx';
+import Reviews from '../../components/Reviews.jsx';
+import { RatingLine } from '../../components/Stars.jsx';
 import Photo from '../../components/Photo.jsx';
 import SiteFooter from '../../components/SiteFooter.jsx';
 import SiteHeader from '../../components/SiteHeader.jsx';
@@ -35,6 +37,11 @@ export default function Product() {
     setBagMsg(null);
     api(`/products/${slug}/`, { auth: false }).then(setP).catch((e) => setError(e.status === 404 ? 'This product is not available.' : e.message));
   }, [slug]);
+
+  /** After a review is posted, edited or deleted, fetch the new average for the rating line. */
+  function refreshRating() {
+    api(`/products/${slug}/`, { auth: false }).then((fresh) => setP((old) => ({ ...old, rating_avg: fresh.rating_avg, rating_count: fresh.rating_count })));
+  }
 
   if (error) return (<><SiteHeader /><main className="mx-auto max-w-6xl px-6 py-20"><h1 className="page-title">{error}</h1><Link to="/search" className="btn btn-ghost mt-8">Browse products</Link></main></>);
   if (!p) return (<><SiteHeader /><p className="mx-auto max-w-6xl px-6 py-20 text-mute">Loading…</p></>);
@@ -83,6 +90,7 @@ export default function Product() {
           <div>
             <p className="eyebrow">{p.vendor.shop_name}</p>
             <h1 className="mt-3 font-serif text-[clamp(34px,3.6vw,48px)] leading-[1.02] tracking-[-.015em]">{p.title}</h1>
+            {p.rating_count > 0 && <p className="mt-3"><RatingLine average={p.rating_avg} count={p.rating_count} href="#reviews" /></p>}
             <p className="mt-5 font-serif text-[44px] leading-none tracking-[-.02em]">
               {rs(p.price)}
               {off > 0 && <><s className="ml-3 font-sans text-[17px] text-mute">{rs(p.mrp)}</s><span className="ml-2 font-sans text-[14px] font-bold text-terra">{off}% off</span></>}
@@ -133,6 +141,7 @@ export default function Product() {
             <p className="mt-10 border-t border-line pt-5 text-[14px]">Sold by <Link to={`/search?vendor=${p.vendor.slug}`} className="font-bold underline underline-offset-4">{p.vendor.shop_name}</Link></p>
           </div>
         </div>
+        <Reviews slug={p.slug} onChange={refreshRating} />
       </main>
       <SiteFooter />
     </>

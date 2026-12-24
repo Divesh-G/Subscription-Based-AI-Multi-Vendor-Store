@@ -1,6 +1,7 @@
 import { Link } from 'react-router-dom';
 import { rs } from '../lib/format.js';
 import Photo from './Photo.jsx';
+import { RatingLine } from './Stars.jsx';
 
 /** Product in a rail or grid: 4:5 photo, shop eyebrow, title, price. */
 export default function ProductCard({ product, className = '' }) {
@@ -16,6 +17,7 @@ export default function ProductCard({ product, className = '' }) {
             <s className="ml-2 text-[13px] font-medium text-mute">{rs(product.mrp)}</s>
           )}
         </p>
+        {product.rating_count > 0 && <p className="mt-1"><RatingLine average={product.rating_avg} count={product.rating_count} /></p>}
       </Link>
     </article>
   );

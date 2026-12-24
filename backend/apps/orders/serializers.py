@@ -87,11 +87,22 @@ class OrderItemSerializer(serializers.Serializer):
         return item.product.slug if item.product_id else None
 
 
+class CustomerItemSerializer(OrderItemSerializer):
+    """An order line for the customer, with whether it can be reviewed (Step 6)."""
+
+    review = serializers.SerializerMethodField()
+
+    def get_review(self, item):
+        from apps.reviews.services import item_review_state
+
+        return item_review_state(item)
+
+
 class ShopOrderSerializer(serializers.ModelSerializer):
     """One shop's part of a checkout, as the customer sees it."""
 
     vendor = serializers.SerializerMethodField()
-    items = OrderItemSerializer(many=True)
+    items = CustomerItemSerializer(many=True)
     can_cancel = serializers.SerializerMethodField()
 
     class Meta:
@@ -113,10 +124,16 @@ class CheckoutListSerializer(serializers.ModelSerializer):
 
     status = serializers.SerializerMethodField()
     shops = serializers.SerializerMethodField()
+    to_review = serializers.SerializerMethodField()
 
     class Meta:
         model = Checkout
-        fields = ["number", "created_at", "total", "payment_method", "payment_status", "status", "shops"]
+        fields = ["number", "created_at", "total", "payment_method", "payment_status", "status", "shops", "to_review"]
+
+    def get_to_review(self, c):
+        from apps.reviews.services import to_review
+
+        return to_review(c)
 
     def get_status(self, c):
         return st.summary([o.status for o in c.orders.all()])

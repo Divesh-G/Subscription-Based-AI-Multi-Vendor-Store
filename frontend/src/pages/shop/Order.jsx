@@ -87,6 +87,10 @@ export default function Order() {
                           <div>
                             {item.product_slug ? <Link to={`/products/${item.product_slug}`} className="font-bold hover:underline">{item.title}</Link> : <b>{item.title}</b>}
                             <p className="text-[13.5px] text-mute">Qty {item.qty}{optionText(item.options) && ` · ${optionText(item.options)}`}</p>
+                            {item.review === 'can' && item.product_slug && (
+                              <Link to={`/products/${item.product_slug}#reviews`} className="mt-1 inline-block text-[13.5px] font-bold underline underline-offset-4">Write a review</Link>
+                            )}
+                            {item.review === 'reviewed' && <p className="mt-1 text-[13px] text-good">Reviewed. Thank you.</p>}
                           </div>
                           <b className="tabular-nums">{rs(item.line_total)}</b>
                         </li>

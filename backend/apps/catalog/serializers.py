@@ -72,7 +72,7 @@ class ProductCardSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Product
-        fields = ["id", "slug", "title", "price", "mrp", "image", "vendor", "category"]
+        fields = ["id", "slug", "title", "price", "mrp", "image", "vendor", "category", "rating_avg", "rating_count"]
 
     def get_image(self, obj):
         return cover_url(obj)

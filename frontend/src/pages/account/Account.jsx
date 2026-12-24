@@ -77,6 +77,9 @@ export default function Account() {
                           <td className="whitespace-nowrap text-right tabular-nums">{rs(o.total)}</td>
                           <td><OrderChip status={o.status} /></td>
                           <td className="text-right">
+                            {o.to_review > 0 && (
+                              <Link to={`/orders/${o.number}`} className="mr-4 font-bold underline underline-offset-4">Review</Link>
+                            )}
                             <Link to={`/orders/${o.number}`} className="underline underline-offset-4">{['cancelled', 'delivered'].includes(o.status) ? 'View' : 'Track'}</Link>
                           </td>
                         </tr>

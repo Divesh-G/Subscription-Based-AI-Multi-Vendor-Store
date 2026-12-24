@@ -5,7 +5,7 @@ import { useCart } from '../cart/CartContext.jsx';
 import useCategories from '../lib/useCategories.js';
 import Logo from './Logo.jsx';
 
-/** C1 header: logo, search, account, Sell on SBMVS, category nav. Bag and wishlist come with Step 4. */
+/** C1 header: logo, search, account, Sell on SBMVS, category nav. Bag count shows only when the bag has items. */
 export default function SiteHeader() {
   const { user, logout } = useAuth();
   const categories = useCategories();
@@ -39,7 +39,7 @@ export default function SiteHeader() {
           )}
           {(!user || user.role === 'customer') && (
             <Link to="/cart" className="px-1 py-3" aria-label={`Bag, ${count} item${count === 1 ? '' : 's'}`}>
-              Bag <span className="ml-0.5 inline-grid min-w-[20px] place-items-center rounded-full bg-terra px-1 text-[11px] font-bold leading-[20px] text-white">{count}</span>
+              Bag {count > 0 && <span className="ml-0.5 inline-grid min-w-[20px] place-items-center rounded-full bg-terra px-1 text-[11px] font-bold leading-[20px] text-white">{count}</span>}
             </Link>
           )}
           {user?.role !== 'customer' && user?.role !== 'admin' && (
