@@ -97,7 +97,7 @@ Run the tests:
 ```powershell
 pytest
 ```
-Expected result: `27 passed`.
+Expected result: `279 passed` (about 25 seconds).
 
 ### 2.4 Frontend setup
 Open a second terminal:
@@ -149,6 +149,12 @@ The two API pages are DRF's built-in forms. Scroll down, fill in the JSON or the
 ### Plus membership
 - Customers open **Plus** (top right of the category bar) to start the 7-day trial or pay for a plan with Khalti or eSewa.
 - `python manage.py expire_memberships` returns ended trials and periods to Free. Schedule it once a day. (Benefits already stop at the end date on their own; the job just updates the status.)
+
+### Search (algorithm 3)
+- The search box understands typos ("samsng" finds Samsung and shows **Did you mean**), Romanized Nepali words ("jutta" finds shoes, "kapada" finds clothing) and ranks title matches above brand, category and description matches.
+- Add your own synonyms in Django admin (`/django-admin/`, Search > Synonyms). They work at once, no restart.
+- The weights and the typo limits are in `backend\config\settings\algo.py`.
+- Measure it: `python manage.py run_evaluations --only search` stores hit-rate@10 against the old plain match (ILIKE) as an EvalRun row. It needs products, so run it after the sample data is seeded (Step 13). Add `--no-save` to only print the numbers.
 
 ### Stop everything
 Press `Ctrl + C` in each terminal. PostgreSQL can keep running.

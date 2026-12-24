@@ -121,6 +121,7 @@ Invoke-RestMethod -Uri http://localhost:8000/api/auth/check/admin/ -Headers $h  
 | POST | `products/:slug/reviews/` | customer | `{rating 1..5, text?}`; only after the shop order with this product is Delivered; one per product (403 / 400 otherwise) |
 | PATCH/DELETE | `reviews/:id/` | author | edit or remove own review; the product average is recomputed |
 | PATCH | `admin/reviews/:id/` | admin | `{is_hidden}`; hidden reviews are kept but not shown or counted |
+| GET | `search/?q=&category=&min_price=&max_price=&vendor=&sort=&exact=1&page=` | anyone | C2, algorithm 3: `corrected_query` and `changes` for "Did you mean", `exact=1` searches the words as typed; `sort` best (default with q) / price_asc / price_desc / new; `categories` counts and `shop_count` for the filter panel |
 | POST/DELETE | `cart/coupon/` | customer | `{code}`: apply (checked now and again at checkout) or remove; the bag shows `discount`, per-shop shares and `coupon.error` if it stops applying |
 | GET | `plus/plans/` | anyone | plans on offer (prices from the database) |
 | GET | `plus/me/` | customer | `is_member`, `status` (free / trial / active / cancelled), `period_end`, `days_left`, `can_start_trial` |
@@ -148,7 +149,7 @@ Invoke-RestMethod -Uri http://localhost:8000/api/auth/check/admin/ -Headers $h  
 ```
 backend/
   config/settings/base.py   settings, all secrets from .env
-  config/settings/algo.py   algorithm weights (filled in Steps 8 to 12)
+  config/settings/algo.py   algorithm weights (search from Step 8; Steps 9 to 12 add the rest)
   apps/common/permissions.py  IsAdmin, IsVendor, IsCustomer
   apps/accounts/            User (email login, role), Address, auth endpoints, tests
   apps/vendors/             Vendor (shop), apply, admin approve/reject (services.py), tests
@@ -162,6 +163,10 @@ backend/
   apps/reviews/             Review (verified buyers only); services.py = who may review, product average
   apps/payments/            Payment (one row per attempt); gateways.py = Khalti and eSewa calls and the
                             eSewa HMAC signature; services.py = verify and mark paid; expire_unpaid command
+  apps/search/              ALGORITHM 3. core.py = normalise, two-row Levenshtein, correction, field-weighted
+                            score (pure Python); services.py = index from the catalog; Synonym, IndexVersion;
+                            evaluate.py = typo queries and hit-rate@10 versus ILIKE
+  apps/evaluation/          EvalRun; runners.py; run_evaluations command
   private_media/            registration documents, never served publicly (not in Git)
   apps/<others>/            empty for now, filled in by docs/BUILD_ORDER.md
   seed/                     seed_demo command (Step 13)

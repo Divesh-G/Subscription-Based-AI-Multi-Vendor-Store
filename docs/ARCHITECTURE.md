@@ -57,12 +57,13 @@ sbmvs/
 - `VendorTrust(vendor, score, components JSONB, computed_at)`
 - `MatchCandidate(product_a, product_b, score, breakdown JSONB, status[auto|borderline|confirmed|rejected])`
 - `ClassifierFlag(product, reason[category|price], detail, status[open|dismissed|actioned])`
-- `EvalRun(algorithm, metrics JSONB, params JSONB, ran_at)`
+- `Synonym(term, maps_to, is_active)`: search synonyms, both ways (jutta = shoes); starting list in migration `search/0002`, more added in Django admin. `IndexVersion(token)`: one row whose token changes when products, categories, shops or synonyms change, so every server process rebuilds its in-memory search index.
+- `EvalRun(algorithm, metrics JSONB, params JSONB, ran_at)`: written by `python manage.py run_evaluations` (`apps/evaluation/runners.py`).
 
 ## REST API (prefix /api, JSON, JWT bearer)
 Auth: `POST auth/register/`, `POST auth/login/`, `POST auth/refresh/`, `GET/PATCH me/`, `GET/POST me/addresses/`
 Catalog: `GET home/`, `GET categories/`, `GET categories/:id/spec-template/`, `GET products/?category=&q=&min_price=&max_price=&min_trust=&delivery=&sort=`, `GET products/:slug/`, `GET products/:slug/reviews/`, `POST products/:slug/reviews/`, `PATCH/DELETE reviews/:id/`, `PATCH admin/reviews/:id/` (hide), `GET vendors/:slug/`
-Search: `GET search/?q=&category=&min_trust=&sort=` returns `{corrected_query, results}`
+Search: `GET search/?q=&category=&min_price=&max_price=&vendor=&sort=best|price_asc|price_desc|new&exact=1&page=` returns the page (`count, next, previous, results`) plus `query, corrected_query, changes, exact, sort, shop_count, categories`. `min_trust` and a Trust sort join in Step 9.
 Recommend: `GET recommendations/?for=home|product&product=:slug`
 Compare: `GET products/:slug/compare/?budget=&min_ram=&rank=cheapest|balanced|trusted` returns offers with labels, reasons, alternatives; `GET products/match/?title=&category=&specs=` (used when a vendor adds a product)
 Classify: `POST classify/` with `{title, description, price}` returns `{category, confidence, price_ok, range}`

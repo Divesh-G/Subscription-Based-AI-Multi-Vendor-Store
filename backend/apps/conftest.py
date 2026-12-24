@@ -47,3 +47,12 @@ def tmp_media(settings, tmp_path):
     """Uploaded files go to a temporary folder, never into the project."""
     settings.MEDIA_ROOT = tmp_path / "media"
     settings.PRIVATE_MEDIA_ROOT = tmp_path / "private_media"
+
+
+@pytest.fixture(autouse=True)
+def fresh_search_index():
+    """Each test starts without a cached search index (the cache lives in the process)."""
+    from apps.search import services
+    services._INDEX = None
+    yield
+    services._INDEX = None
