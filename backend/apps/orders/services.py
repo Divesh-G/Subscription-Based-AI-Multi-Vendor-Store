@@ -15,8 +15,10 @@ from django.db.models import F
 from django.utils import timezone
 
 from apps.catalog.models import Product
+from apps.membership.services import is_plus
 from apps.vendors.models import Vendor
 
+from . import coupons
 from . import status as st
 from .models import Cart, CartItem, Checkout, Order, OrderItem
 
@@ -87,17 +89,72 @@ def group_by_shop(items):
     return list(groups.values())
 
 
-def price_groups(groups):
-    """Subtotal, delivery fee and total per shop and overall. Prices are the current product prices."""
-    fee = Decimal(settings.DELIVERY_FEE_PER_SHOP)
+def price_groups(groups, plus=False):
+    """Subtotal, delivery fee and total per shop and overall. Prices are the current product prices.
+
+    Delivery is DELIVERY_FEE_PER_SHOP per shop, or 0 for Plus members (`delivery_saved` says how much).
+    """
+    normal_fee = Decimal(settings.DELIVERY_FEE_PER_SHOP)
+    fee = Decimal(0) if plus else normal_fee
     shops, subtotal, delivery = [], Decimal(0), Decimal(0)
     for vendor, items in groups:
         shop_sub = sum((i.product.price * i.qty for i in items), Decimal(0))
-        shops.append({"vendor": vendor, "items": items, "subtotal": shop_sub, "delivery_fee": fee, "total": shop_sub + fee})
+        shops.append({"vendor": vendor, "items": items, "subtotal": shop_sub, "delivery_fee": fee,
+                      "discount": Decimal(0), "total": shop_sub + fee})
         subtotal += shop_sub
         delivery += fee
+    saved = normal_fee * len(shops) - delivery
     return {"shops": shops, "subtotal": subtotal, "delivery_fee": delivery, "discount": Decimal(0),
-            "total": subtotal + delivery}
+            "total": subtotal + delivery, "is_plus": plus, "delivery_saved": saved,
+            "coupon": None, "coupon_error": ""}
+
+
+def apply_coupon(priced, coupon, user):
+    """Take the coupon off the subtotal and give each shop its share (coupons.py). Errors are reported, not raised."""
+    if coupon is None:
+        return priced
+    priced["coupon"] = coupon
+    try:
+        coupons.check(coupon, user, priced["subtotal"], priced["is_plus"])
+    except coupons.CouponError as exc:
+        priced["coupon_error"] = str(exc)
+        return priced
+    d = coupons.discount_for(coupon.kind, coupon.value, priced["subtotal"], coupon.max_discount)
+    for shop, share in zip(priced["shops"], coupons.split(d, [s["subtotal"] for s in priced["shops"]])):
+        shop["discount"] = share
+        shop["total"] = shop["subtotal"] + shop["delivery_fee"] - share
+    priced["discount"] = d
+    priced["total"] = priced["subtotal"] + priced["delivery_fee"] - d
+    return priced
+
+
+def price_cart(user, cart, items):
+    """Everything the bag costs right now: Plus free delivery, then the coupon."""
+    return apply_coupon(price_groups(group_by_shop(items), plus=is_plus(user)), cart.coupon, user)
+
+
+def set_coupon(user, code):
+    """Put a coupon on the bag after checking it applies now."""
+    cart = get_cart(user)
+    try:
+        coupon = coupons.find(code)
+    except coupons.CouponError as exc:
+        raise OrderError(str(exc), "code")
+    items = list(cart.items.select_related("product__vendor"))
+    priced = price_groups(group_by_shop(items), plus=is_plus(user))
+    try:
+        coupons.check(coupon, user, priced["subtotal"], priced["is_plus"])
+    except coupons.CouponError as exc:
+        raise OrderError(str(exc), "code")
+    cart.coupon = coupon
+    cart.save(update_fields=["coupon", "updated_at"])
+    return cart
+
+
+def clear_coupon(user):
+    cart = get_cart(user)
+    cart.coupon = None
+    cart.save(update_fields=["coupon", "updated_at"])
 
 
 @transaction.atomic
@@ -125,17 +182,23 @@ def place_checkout(user, address, payment_method):
         if item.qty > product.stock:
             raise OrderError(f"Only {product.stock} of {product.title} left. Change the quantity in your bag.")
 
-    priced = price_groups(group_by_shop(items))
+    priced = price_cart(user, cart, items)
+    if priced["coupon_error"]:
+        raise OrderError(f"Coupon {priced['coupon'].code}: {priced['coupon_error']} Remove it from your bag.", "coupon")
+    if payment_method != Checkout.PaymentMethod.COD and priced["total"] < settings.MIN_ONLINE_PAYMENT:
+        raise OrderError(f"Online payment needs at least Rs. {settings.MIN_ONLINE_PAYMENT}. Choose cash on delivery.", "payment_method")
+    coupon = priced["coupon"]
     checkout = Checkout.objects.create(
         user=user, address=address, payment_method=payment_method,
         subtotal=priced["subtotal"], delivery_fee=priced["delivery_fee"],
-        discount=priced["discount"], total=priced["total"],
+        discount=priced["discount"], total=priced["total"], is_plus=priced["is_plus"],
+        coupon=coupon, coupon_code=coupon.code if coupon else "",
     )
     promised = timezone.localdate() + timedelta(days=settings.DELIVERY_PROMISE_DAYS)
     for shop in priced["shops"]:
         order = Order.objects.create(
-            checkout=checkout, vendor=shop["vendor"], subtotal=shop["subtotal"],
-            delivery_fee=shop["delivery_fee"], total=shop["total"], promised_by=promised,
+            checkout=checkout, vendor=shop["vendor"], subtotal=shop["subtotal"], delivery_fee=shop["delivery_fee"],
+            discount=shop["discount"], total=shop["total"], promised_by=promised,
         )
         for item in shop["items"]:
             p = item.product
@@ -146,6 +209,8 @@ def place_checkout(user, address, payment_method):
             )
             Product.objects.filter(pk=p.pk).update(stock=F("stock") - item.qty)
     cart.items.all().delete()
+    cart.coupon = None
+    cart.save(update_fields=["coupon", "updated_at"])
     return checkout
 
 

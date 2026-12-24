@@ -24,9 +24,10 @@ from . import services
 from .models import Payment
 
 
-def back_to_order(checkout, result):
-    """Send the browser to C7 with ?payment=paid|failed|pending."""
-    return redirect(f"{settings.FRONTEND_URL.rstrip('/')}/orders/{checkout.number}?payment={result}")
+def back_to(payment, result):
+    """Send the browser to C7 (an order) or C8 (Plus) with ?payment=paid|failed|pending."""
+    page = f"orders/{payment.checkout.number}" if payment.checkout_id else "plus"
+    return redirect(f"{settings.FRONTEND_URL.rstrip('/')}/{page}?payment={result}")
 
 
 def back_to_account():
@@ -60,14 +61,14 @@ class InitiateView(APIView):
 
 def khalti_callback(request):
     """The ?status= Khalti puts in the URL is ignored: the lookup API decides."""
-    payment = Payment.objects.select_related("checkout").filter(pidx=request.GET.get("pidx", ""), provider="khalti").first()
+    payment = Payment.objects.select_related("checkout", "plus_purchase").filter(pidx=request.GET.get("pidx", ""), provider="khalti").first()
     if not payment:
         return back_to_account()
     try:
         payment = services.confirm_khalti(payment.pidx)
     except gw.GatewayError:
-        return back_to_order(payment.checkout, "pending")
-    return back_to_order(payment.checkout, result_of(payment))
+        return back_to(payment, "pending")
+    return back_to(payment, result_of(payment))
 
 
 def esewa_callback(request):
@@ -75,14 +76,14 @@ def esewa_callback(request):
         payment = services.confirm_esewa(request.GET.get("data", ""))
     except (gw.GatewayError, Payment.DoesNotExist):
         return back_to_account()
-    return back_to_order(payment.checkout, result_of(payment))
+    return back_to(payment, result_of(payment))
 
 
 def esewa_failed(request, ref):
     """eSewa sends cancels and failures here. Ask eSewa once; if it cannot answer, the attempt failed."""
-    payment = get_object_or_404(Payment.objects.select_related("checkout"), ref=ref, provider="esewa")
+    payment = get_object_or_404(Payment.objects.select_related("checkout", "plus_purchase"), ref=ref, provider="esewa")
     try:
         payment = services.refresh(payment)
     except gw.GatewayError:
         payment = services.record(payment, services.FAILED, {"error": "returned to failure_url"})
-    return back_to_order(payment.checkout, result_of(payment))
+    return back_to(payment, result_of(payment))

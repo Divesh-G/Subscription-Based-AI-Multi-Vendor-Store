@@ -1,7 +1,8 @@
-/** C5 Your bag (/cart): grouped by shop, quantity steppers, order summary. Coupons come in Step 7. */
+/** C5 Your bag (/cart): grouped by shop, quantity steppers, coupon, Plus free delivery, order summary. */
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { useCart } from '../../cart/CartContext.jsx';
+import CouponField from '../../components/CouponField.jsx';
 import Photo from '../../components/Photo.jsx';
 import QtyStepper from '../../components/QtyStepper.jsx';
 import SiteFooter from '../../components/SiteFooter.jsx';
@@ -9,7 +10,7 @@ import SiteHeader from '../../components/SiteHeader.jsx';
 import { optionText, rs } from '../../lib/format.js';
 
 export default function Cart() {
-  const { cart, setQty, remove } = useCart();
+  const { cart, setQty, remove, reload } = useCart();
   const navigate = useNavigate();
   const [error, setError] = useState('');
 
@@ -44,7 +45,9 @@ export default function Cart() {
                 <section key={shop.vendor.slug} className="border border-line bg-white" aria-label={shop.vendor.shop_name}>
                   <header className="flex items-center justify-between gap-3 border-b border-line bg-sand-lt/60 px-4 py-3">
                     <b className="text-[14.5px]">{shop.vendor.shop_name}</b>
-                    <span className="border border-line bg-white px-2 py-1 text-[11px] font-extrabold uppercase tracking-[.07em] text-mute">Delivery {rs(shop.delivery_fee)}</span>
+                    <span className="border border-line bg-white px-2 py-1 text-[11px] font-extrabold uppercase tracking-[.07em] text-mute">
+                      {cart.is_plus ? 'Free delivery with Plus' : `Delivery ${rs(shop.delivery_fee)}`}
+                    </span>
                   </header>
                   <ul>
                     {shop.items.map((item) => (
@@ -67,13 +70,22 @@ export default function Cart() {
               <h2 id="summary" className="box-title">Order summary</h2>
               <dl className="grid grid-cols-[1fr_auto] gap-y-2.5 text-[14.5px]">
                 <dt>Subtotal</dt><dd className="text-right font-bold tabular-nums">{rs(cart.subtotal)}</dd>
-                <dt>Delivery ({shops.length} shop{shops.length > 1 ? 's' : ''})</dt><dd className="text-right font-bold tabular-nums">{rs(cart.delivery_fee)}</dd>
+                <dt>Delivery ({shops.length} shop{shops.length > 1 ? 's' : ''})</dt>
+                <dd className="text-right font-bold tabular-nums">{rs(Number(cart.delivery_fee) + Number(cart.delivery_saved))}</dd>
+                {cart.is_plus && <><dt className="text-good">Plus member saving</dt><dd className="text-right font-bold tabular-nums text-good">− {rs(cart.delivery_saved)}</dd></>}
+                {Number(cart.discount) > 0 && <><dt className="text-good">Coupon {cart.coupon.code}</dt><dd className="text-right font-bold tabular-nums text-good">− {rs(cart.discount)}</dd></>}
               </dl>
+              <CouponField coupon={cart.coupon} onChange={reload} />
               <div className="mt-4 flex justify-between border-t-[1.5px] border-forest pt-4 text-[18px] font-extrabold">
                 <span>Total</span><span className="tabular-nums">{rs(cart.total)}</span>
               </div>
               <button type="button" className="btn btn-solid btn-full mt-5" onClick={() => navigate('/checkout')}>Go to checkout</button>
               <p className="mt-3 text-[13px] text-mute">Orders from different shops are packed and sent separately. You pay once.</p>
+              {!cart.is_plus && (
+                <p className="mt-4 border-t border-line pt-4 text-[13.5px]">
+                  Plus members pay no delivery: <b>{rs(cart.delivery_fee)}</b> less on this bag. <Link to="/plus" className="font-bold underline underline-offset-4">Try Plus free</Link>
+                </p>
+              )}
             </aside>
           </div>
         )}

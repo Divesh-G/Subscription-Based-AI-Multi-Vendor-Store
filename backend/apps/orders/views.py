@@ -8,13 +8,14 @@ from rest_framework.views import APIView
 
 from apps.accounts.models import Address
 from apps.catalog.models import Product
-from apps.common.permissions import IsApprovedVendor, IsCustomer
+from apps.common.permissions import IsAdmin, IsApprovedVendor, IsCustomer
 
 from . import services
 from . import status as st
-from .models import CartItem, Checkout, Order
+from .models import CartItem, Checkout, Coupon, Order
 from .serializers import (
     AddToCartSerializer,
+    CouponAdminSerializer,
     CheckoutDetailSerializer,
     CheckoutListSerializer,
     PlaceCheckoutSerializer,
@@ -32,7 +33,7 @@ def error(exc):
 def cart_response(user, code=status.HTTP_200_OK):
     cart = services.get_cart(user)
     items = cart.items.select_related("product__vendor").prefetch_related("product__images").order_by("added_at", "id")
-    priced = services.price_groups(services.group_by_shop(items))
+    priced = services.price_cart(user, cart, list(items))
     return Response(cart_payload(priced), status=code)
 
 
@@ -55,6 +56,23 @@ class CartView(APIView):
         except services.OrderError as exc:
             return error(exc)
         return cart_response(request.user, status.HTTP_201_CREATED)
+
+
+class CartCouponView(APIView):
+    """POST cart/coupon/ {code}: check and apply a coupon · DELETE cart/coupon/: remove it."""
+
+    permission_classes = [IsCustomer]
+
+    def post(self, request):
+        try:
+            services.set_coupon(request.user, request.data.get("code", ""))
+        except services.OrderError as exc:
+            return error(exc)
+        return cart_response(request.user)
+
+    def delete(self, request):
+        services.clear_coupon(request.user)
+        return cart_response(request.user)
 
 
 class CartItemView(APIView):
@@ -200,3 +218,21 @@ class VendorOrderStatusView(APIView):
             return error(exc)
         order = Order.objects.select_related("checkout").prefetch_related("items__product").get(pk=order.pk)
         return Response(VendorOrderSerializer(order).data)
+
+
+class AdminCouponList(generics.ListCreateAPIView):
+    """GET/POST admin/coupons/ (A4)."""
+
+    permission_classes = [IsAdmin]
+    serializer_class = CouponAdminSerializer
+    pagination_class = None
+    queryset = Coupon.objects.all()
+
+
+class AdminCouponDetail(generics.RetrieveUpdateAPIView):
+    """GET/PATCH admin/coupons/:id/ (switch off with is_active=false; used coupons are never deleted)."""
+
+    permission_classes = [IsAdmin]
+    serializer_class = CouponAdminSerializer
+    queryset = Coupon.objects.all()
+    http_method_names = ["get", "patch"]

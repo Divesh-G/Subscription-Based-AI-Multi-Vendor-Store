@@ -63,12 +63,32 @@ def start_payment(checkout, provider):
     if not method_available(provider):
         raise PaymentError("Khalti is not set up on this server yet.", "provider")
 
+    a = checkout.address
     payment = Payment.objects.create(checkout=checkout, provider=provider, amount=checkout.total)
-    payment.ref = f"{checkout.number}-{payment.pk}"
+    return open_payment(payment, f"SBMVS order {checkout.number}",
+                        {"name": a.get("full_name", ""), "phone": a.get("phone", ""), "email": checkout.user.email})
+
+
+def start_plus_payment(purchase, provider):
+    """Pay for one Plus period online. Cash on delivery is not possible for a membership."""
+    if provider not in ONLINE:
+        raise PaymentError("Plus can be paid with Khalti or eSewa.", "provider")
+    if purchase.status != "unpaid":
+        raise PaymentError("This Plus period is already paid.")
+    if not method_available(provider):
+        raise PaymentError("Khalti is not set up on this server yet.", "provider")
+    u = purchase.user
+    payment = Payment.objects.create(plus_purchase=purchase, provider=provider, amount=purchase.amount)
+    return open_payment(payment, f"SBMVS Plus {purchase.plan.name}", {"name": u.name, "phone": u.phone, "email": u.email})
+
+
+def open_payment(payment, name, customer):
+    """Give the attempt its gateway id (e.g. SB-20001-3) and ask the gateway to start it."""
+    payment.ref = f"{payment.number}-{payment.pk}"
     payment.save(update_fields=["ref"])
     try:
-        if provider == Payment.Provider.KHALTI:
-            return start_khalti(payment)
+        if payment.provider == Payment.Provider.KHALTI:
+            return start_khalti(payment, name, customer)
         return {"type": "form", **gw.esewa_form(
             ref=payment.ref, amount=payment.amount,
             success_url=callback_url("esewa", "callback"), failure_url=callback_url("esewa", "failed", payment.ref),
@@ -79,13 +99,10 @@ def start_payment(checkout, provider):
         raise PaymentError(f"{payment.get_provider_display()} could not be reached. Try again in a minute.")
 
 
-def start_khalti(payment):
-    checkout = payment.checkout
-    a = checkout.address
+def start_khalti(payment, name, customer):
     data = gw.khalti_initiate(
-        ref=payment.ref, name=f"SBMVS order {checkout.number}", amount=payment.amount,
-        return_url=callback_url("khalti", "callback"),
-        customer={"name": a.get("full_name", ""), "phone": a.get("phone", ""), "email": checkout.user.email},
+        ref=payment.ref, name=name, amount=payment.amount,
+        return_url=callback_url("khalti", "callback"), customer=customer,
     )
     payment.pidx, payment.raw = data["pidx"], data
     payment.save(update_fields=["pidx", "raw"])
@@ -119,22 +136,26 @@ def esewa_verdict(payment, data):
 
 @transaction.atomic
 def record(payment, verdict, raw, txn=""):
-    """Save the verdict once. Paid also marks the checkout paid. A second callback changes nothing."""
+    """Save the verdict once. Paid marks the checkout paid, or extends Plus. A second callback changes nothing."""
     payment = Payment.objects.select_for_update().get(pk=payment.pk)
     if payment.status != Payment.Status.INITIATED or verdict == PENDING:
         return payment
     payment.raw, payment.gateway_txn, payment.verified_at = raw, txn or "", timezone.now()
     payment.status = Payment.Status.COMPLETED if verdict == PAID else Payment.Status.FAILED
     payment.save(update_fields=["status", "raw", "gateway_txn", "verified_at"])
-    if verdict == PAID:
+    if verdict == PAID and payment.checkout_id:
         Checkout.objects.filter(pk=payment.checkout_id).update(payment_status=Checkout.PaymentStatus.PAID)
+    if verdict == PAID and payment.plus_purchase_id:
+        from apps.membership.services import activate_purchase
+
+        activate_purchase(payment.plus_purchase_id)
     return payment
 
 
 # ---------- entry points for the callbacks and the expiry job ----------
 
 def confirm_khalti(pidx):
-    payment = Payment.objects.select_related("checkout").get(pidx=pidx, provider=Payment.Provider.KHALTI)
+    payment = Payment.objects.select_related("checkout", "plus_purchase").get(pidx=pidx, provider=Payment.Provider.KHALTI)
     lookup = gw.khalti_lookup(pidx)
     return record(payment, khalti_verdict(payment, lookup), lookup, lookup.get("transaction_id", ""))
 
@@ -142,7 +163,7 @@ def confirm_khalti(pidx):
 def confirm_esewa(data):
     """`data` is the Base64 string eSewa appends to success_url. Its signature is checked first."""
     payload = gw.esewa_decode(data)
-    payment = Payment.objects.select_related("checkout").get(ref=payload.get("transaction_uuid"), provider=Payment.Provider.ESEWA)
+    payment = Payment.objects.select_related("checkout", "plus_purchase").get(ref=payload.get("transaction_uuid"), provider=Payment.Provider.ESEWA)
     return record(payment, esewa_verdict(payment, payload), payload, payload.get("transaction_code", ""))
 
 

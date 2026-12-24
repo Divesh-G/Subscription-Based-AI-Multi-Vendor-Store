@@ -37,6 +37,12 @@ def auth_client(make_user):
 
 
 @pytest.fixture(autouse=True)
+def fast_passwords(settings):
+    """Tests only: a fast hasher. The real one is slow on purpose (PBKDF2), which made each test user cost ~1 s."""
+    settings.PASSWORD_HASHERS = ["django.contrib.auth.hashers.MD5PasswordHasher"]
+
+
+@pytest.fixture(autouse=True)
 def tmp_media(settings, tmp_path):
     """Uploaded files go to a temporary folder, never into the project."""
     settings.MEDIA_ROOT = tmp_path / "media"

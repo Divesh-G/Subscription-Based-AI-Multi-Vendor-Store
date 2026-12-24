@@ -1,4 +1,4 @@
-"""One row per attempt to pay a checkout online (Khalti or eSewa).
+"""One row per attempt to pay online (Khalti or eSewa) for a checkout or a Plus period (exactly one of the two).
 
 A checkout can have several attempts (the customer cancels on Khalti, then tries again).
 Only a verified attempt marks the checkout paid. `raw` keeps what the gateway answered,
@@ -17,7 +17,9 @@ class Payment(models.Model):
         COMPLETED = "completed", "Completed"
         FAILED = "failed", "Failed"
 
-    checkout = models.ForeignKey("orders.Checkout", on_delete=models.CASCADE, related_name="payments")
+    checkout = models.ForeignKey("orders.Checkout", null=True, blank=True, on_delete=models.CASCADE, related_name="payments")
+    plus_purchase = models.ForeignKey("membership.PlusPurchase", null=True, blank=True, on_delete=models.CASCADE,
+                                      related_name="payments")
     provider = models.CharField(max_length=10, choices=Provider.choices)
     # Our id sent to the gateway: eSewa transaction_uuid / Khalti purchase_order_id, e.g. SB-20001-3
     ref = models.CharField(max_length=60, unique=True, null=True, blank=True)
@@ -31,6 +33,14 @@ class Payment(models.Model):
 
     class Meta:
         ordering = ["-created_at", "-id"]
+        constraints = [models.CheckConstraint(
+            condition=models.Q(checkout__isnull=False, plus_purchase__isnull=True) | models.Q(checkout__isnull=True, plus_purchase__isnull=False),
+            name="payment_for_checkout_or_plus")]
+
+    @property
+    def number(self):
+        """SB-20001 for an order, PL-10001 for Plus."""
+        return self.checkout.number if self.checkout_id else self.plus_purchase.number
 
     def __str__(self):
         return f"{self.ref} {self.provider} {self.status}"

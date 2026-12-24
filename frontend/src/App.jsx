@@ -5,11 +5,13 @@ import { CartProvider } from './cart/CartContext.jsx';
 import Login from './pages/Login.jsx';
 import Account from './pages/account/Account.jsx';
 import CategorySpecs from './pages/admin/CategorySpecs.jsx';
+import Plans from './pages/admin/Plans.jsx';
 import Vendors from './pages/admin/Vendors.jsx';
 import Cart from './pages/shop/Cart.jsx';
 import Checkout from './pages/shop/Checkout.jsx';
 import Home from './pages/shop/Home.jsx';
 import Order from './pages/shop/Order.jsx';
+import Plus from './pages/shop/Plus.jsx';
 import Product from './pages/shop/Product.jsx';
 import Search from './pages/shop/Search.jsx';
 import Apply from './pages/vendor/Apply.jsx';
@@ -37,6 +39,7 @@ export default function App() {
           <Route path="/checkout" element={customer(<Checkout />)} />
           <Route path="/orders/:number" element={customer(<Order />)} />
           <Route path="/account" element={customer(<Account />)} />
+          <Route path="/plus" element={<Plus />} />
 
           <Route path="/vendor/apply" element={<RequireRole role="vendor"><Apply /></RequireRole>} />
           <Route path="/vendor" element={vendor(<Dashboard />)} />
@@ -48,6 +51,7 @@ export default function App() {
           <Route path="/admin" element={<Navigate to="/admin/vendors" replace />} />
           <Route path="/admin/vendors" element={admin(<Vendors />)} />
           <Route path="/admin/categories" element={admin(<CategorySpecs />)} />
+          <Route path="/admin/plans" element={admin(<Plans />)} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

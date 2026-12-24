@@ -121,6 +121,14 @@ Invoke-RestMethod -Uri http://localhost:8000/api/auth/check/admin/ -Headers $h  
 | POST | `products/:slug/reviews/` | customer | `{rating 1..5, text?}`; only after the shop order with this product is Delivered; one per product (403 / 400 otherwise) |
 | PATCH/DELETE | `reviews/:id/` | author | edit or remove own review; the product average is recomputed |
 | PATCH | `admin/reviews/:id/` | admin | `{is_hidden}`; hidden reviews are kept but not shown or counted |
+| POST/DELETE | `cart/coupon/` | customer | `{code}`: apply (checked now and again at checkout) or remove; the bag shows `discount`, per-shop shares and `coupon.error` if it stops applying |
+| GET | `plus/plans/` | anyone | plans on offer (prices from the database) |
+| GET | `plus/me/` | customer | `is_member`, `status` (free / trial / active / cancelled), `period_end`, `days_left`, `can_start_trial` |
+| POST | `plus/start-trial/` | customer | `{plan}`; once per account |
+| POST | `plus/subscribe/` | customer | `{plan, provider: khalti\|esewa}`; returns the payment step; time is added only after the payment is verified |
+| POST | `plus/cancel/` | customer | benefits stay until the period ends; nothing renews by itself |
+| GET, PATCH | `admin/plus-plans/`, `admin/plus-plans/:id/` | admin | price, trial_days, period_days, is_active |
+| GET/POST, GET/PATCH | `admin/coupons/`, `admin/coupons/:id/` | admin | percent or flat, audience all / plus / new, min spend, cap, dates, uses per customer |
 | GET/POST | `cart/` | customer | bag grouped by shop with totals; add `{product, qty, options}` (same product and options merge) |
 | PATCH/DELETE | `cart/items/:id/` | customer | change `{qty}` (1 to `MAX_QTY_PER_ITEM`, within stock) or remove |
 | POST | `checkout/` | customer | `{address, payment_method: cod, save_address?}`; one Checkout `SB-2xxxx`, one Order per shop, stock taken |
@@ -148,6 +156,9 @@ backend/
                             specs.py = template and spec rules (pure Python); seed_catalog command
   apps/orders/              Cart, Checkout, Order (one per shop), OrderItem (snapshots);
                             status.py = status machine (pure Python), services.py = place and change rules
+  apps/membership/          PlusPlan, PlusMembership, PlusPurchase; lifecycle.py = pure rules; seed_plus and
+                            expire_memberships commands
+  apps/orders/coupons.py    coupon rules: discount formula, split across shops (pure functions)
   apps/reviews/             Review (verified buyers only); services.py = who may review, product average
   apps/payments/            Payment (one row per attempt); gateways.py = Khalti and eSewa calls and the
                             eSewa HMAC signature; services.py = verify and mark paid; expire_unpaid command

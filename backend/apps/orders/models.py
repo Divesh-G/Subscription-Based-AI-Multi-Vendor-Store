@@ -12,8 +12,46 @@ from django.db import models
 from . import status as st
 
 
+class Coupon(models.Model):
+    """A discount code (A4). Values are data, edited by admins. Rules are in coupons.py."""
+
+    class Kind(models.TextChoices):
+        PERCENT = "percent", "Percent off"
+        FLAT = "flat", "Rupees off"
+
+    class Audience(models.TextChoices):
+        ALL = "all", "Everyone"
+        PLUS = "plus", "Plus members"
+        NEW = "new", "New customers"
+
+    code = models.CharField(max_length=20, unique=True, help_text="Stored in capitals, e.g. PLUS10")
+    description = models.CharField(max_length=120, blank=True)
+    kind = models.CharField(max_length=10, choices=Kind.choices)
+    value = models.DecimalField(max_digits=10, decimal_places=2, help_text="10 = 10% or Rs. 10")
+    audience = models.CharField(max_length=10, choices=Audience.choices, default=Audience.ALL)
+    min_subtotal = models.DecimalField(max_digits=10, decimal_places=2, default=0)
+    max_discount = models.DecimalField(max_digits=10, decimal_places=2, null=True, blank=True,
+                                       help_text="Cap for percent coupons (empty = no cap)")
+    valid_from = models.DateField(null=True, blank=True)
+    valid_to = models.DateField(null=True, blank=True)
+    per_user_limit = models.PositiveSmallIntegerField(default=1)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-id"]
+
+    def __str__(self):
+        return self.code
+
+    def save(self, *args, **kwargs):
+        self.code = self.code.strip().upper()
+        super().save(*args, **kwargs)
+
+
 class Cart(models.Model):
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="cart")
+    coupon = models.ForeignKey(Coupon, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
     updated_at = models.DateTimeField(auto_now=True)
 
 
@@ -52,7 +90,9 @@ class Checkout(models.Model):
     delivery_fee = models.DecimalField(max_digits=10, decimal_places=2)
     discount = models.DecimalField(max_digits=10, decimal_places=2, default=0)
     total = models.DecimalField(max_digits=12, decimal_places=2)
-    is_plus = models.BooleanField(default=False)
+    is_plus = models.BooleanField(default=False, help_text="Customer was a Plus member when ordering")
+    coupon = models.ForeignKey(Coupon, null=True, blank=True, on_delete=models.SET_NULL, related_name="checkouts")
+    coupon_code = models.CharField(max_length=20, blank=True, help_text="Copy of the code used")
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

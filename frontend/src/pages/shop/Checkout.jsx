@@ -90,7 +90,7 @@ export default function Checkout() {
 
   const aerr = (k) => err?.data?.address?.[k]?.join?.(' ') || '';
   const savedIncomplete = err?.data?.address && choice !== NEW ? 'The saved address is incomplete (name or mobile missing). Use a new address.' : '';
-  const general = err && ([].concat(err.data?.detail || []).join(' ') || err.field('payment_method') || savedIncomplete);
+  const general = err && ([].concat(err.data?.detail || []).join(' ') || err.field('payment_method') || err.field('coupon') || savedIncomplete);
 
   return (
     <>
@@ -172,7 +172,10 @@ export default function Checkout() {
                       <b className="tabular-nums">{rs(s.subtotal)}</b>
                     </li>
                   ))}
-                  <li className="flex justify-between gap-3 py-1.5"><span>Delivery</span><b className="tabular-nums">{rs(cart.delivery_fee)}</b></li>
+                  <li className="flex justify-between gap-3 py-1.5"><span>Delivery</span><b className="tabular-nums">{cart.is_plus ? 'Free with Plus' : rs(cart.delivery_fee)}</b></li>
+                  {Number(cart.discount) > 0 && (
+                    <li className="flex justify-between gap-3 py-1.5 text-good"><span>Coupon {cart.coupon.code}</span><b className="tabular-nums">− {rs(cart.discount)}</b></li>
+                  )}
                 </ul>
                 <div className="mt-3 flex justify-between border-t-[1.5px] border-forest pt-4 text-[18px] font-extrabold">
                   <span>Total</span><span className="tabular-nums">{rs(cart.total)}</span>

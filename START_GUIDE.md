@@ -86,9 +86,11 @@ Create the tables and your admin account:
 ```powershell
 python manage.py migrate
 python manage.py seed_catalog
+python manage.py seed_plus
 python manage.py createsuperuser
 ```
 `seed_catalog` adds sub-categories (Mobile phones, Laptops, Clothing, ...) and their starting spec templates. It is safe to run again.
+`seed_plus` adds the Plus plans (Monthly, Yearly) and the coupons PLUS10 and WELCOME. The prices (Rs. 250 / Rs. 2,500) are **placeholders** until they are confirmed: change them in the admin area under Plans and coupons. Running it again never overwrites your prices.
 `createsuperuser` asks for an email and password. This is the **only** way to make an Admin; the sign-up form only allows Customer or Vendor.
 
 Run the tests:
@@ -144,6 +146,10 @@ The two API pages are DRF's built-in forms. Scroll down, fill in the JSON or the
 - **Cash on delivery** is marked paid when every shop has delivered.
 - Online orders that stay unpaid for `PAYMENT_TIMEOUT_MINUTES` (60) are cancelled by `python manage.py expire_unpaid`. Run it by hand, or schedule it in Windows Task Scheduler every 15 minutes.
 
+### Plus membership
+- Customers open **Plus** (top right of the category bar) to start the 7-day trial or pay for a plan with Khalti or eSewa.
+- `python manage.py expire_memberships` returns ended trials and periods to Free. Schedule it once a day. (Benefits already stop at the end date on their own; the job just updates the status.)
+
 ### Stop everything
 Press `Ctrl + C` in each terminal. PostgreSQL can keep running.
 
@@ -180,6 +186,7 @@ cd backend
 pip install -r requirements-dev.txt   # in case a package was added
 python manage.py migrate              # in case a model changed
 python manage.py seed_catalog         # in case new starting categories were added
+python manage.py seed_plus            # in case Plus plans are missing (never overwrites prices)
 pytest
 
 cd ..\frontend

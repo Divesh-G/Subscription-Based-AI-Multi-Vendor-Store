@@ -57,6 +57,9 @@ export default function SiteHeader() {
               </Link>
             </li>
           ))}
+          <li className="ml-auto">
+            <NavLink to="/plus" className={({ isActive }) => `block whitespace-nowrap border-b-2 py-3 font-bold text-terra ${isActive ? 'border-terra' : 'border-transparent'}`}>Plus</NavLink>
+          </li>
         </ul>
       </nav>
     </header>

@@ -5,7 +5,7 @@ from apps.accounts.nepal import address_errors
 from apps.common.validators import mobile_validator
 
 from . import status as st
-from .models import Checkout, Order
+from .models import Checkout, Coupon, Order
 
 
 def cover(product):
@@ -30,12 +30,16 @@ def cart_payload(priced):
                 "stock": i.product.stock,
                 "product": {"id": i.product.id, "slug": i.product.slug, "title": i.product.title, "image": cover(i.product)},
             } for i in shop["items"]],
-            "subtotal": money(shop["subtotal"]), "delivery_fee": money(shop["delivery_fee"]), "total": money(shop["total"]),
+            "subtotal": money(shop["subtotal"]), "delivery_fee": money(shop["delivery_fee"]),
+            "discount": money(shop["discount"]), "total": money(shop["total"]),
         })
     count = sum(i["qty"] for s in shops for i in s["items"])
+    c = priced["coupon"]
     return {"shops": shops, "count": count, "subtotal": money(priced["subtotal"]),
             "delivery_fee": money(priced["delivery_fee"]), "discount": money(priced["discount"]),
-            "total": money(priced["total"])}
+            "total": money(priced["total"]), "is_plus": priced["is_plus"],
+            "delivery_saved": money(priced["delivery_saved"]),
+            "coupon": {"code": c.code, "description": c.description, "error": priced["coupon_error"]} if c else None}
 
 
 class AddToCartSerializer(serializers.Serializer):
@@ -108,7 +112,7 @@ class ShopOrderSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = [
-            "id", "vendor", "status", "subtotal", "delivery_fee", "total", "promised_by", "placed_at",
+            "id", "vendor", "status", "subtotal", "delivery_fee", "discount", "total", "promised_by", "placed_at",
             "packed_at", "shipped_at", "delivered_at", "cancelled_at", "cancelled_by", "items", "can_cancel",
         ]
 
@@ -151,7 +155,7 @@ class CheckoutDetailSerializer(CheckoutListSerializer):
 
     class Meta(CheckoutListSerializer.Meta):
         fields = CheckoutListSerializer.Meta.fields + [
-            "address", "subtotal", "delivery_fee", "discount", "is_plus", "payment_method_label", "can_pay", "orders",
+            "address", "subtotal", "delivery_fee", "discount", "coupon_code", "is_plus", "payment_method_label", "can_pay", "orders",
         ]
 
     def get_can_pay(self, c):
@@ -175,7 +179,7 @@ class VendorOrderSerializer(serializers.ModelSerializer):
     class Meta:
         model = Order
         fields = [
-            "id", "number", "status", "customer", "items", "subtotal", "delivery_fee", "total",
+            "id", "number", "status", "customer", "items", "subtotal", "delivery_fee", "discount", "total",
             "payment_method", "payment_status", "is_plus", "promised_by", "placed_at", "packed_at",
             "shipped_at", "delivered_at", "cancelled_at", "cancelled_by", "next_actions",
         ]
@@ -196,3 +200,36 @@ class VendorOrderSerializer(serializers.ModelSerializer):
 
 class StatusChangeSerializer(serializers.Serializer):
     status = serializers.ChoiceField(choices=Order.Status.choices)
+
+
+class CouponAdminSerializer(serializers.ModelSerializer):
+    """A4 coupon table. `used` counts checkouts that were not fully cancelled."""
+
+    used = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Coupon
+        fields = ["id", "code", "description", "kind", "value", "audience", "min_subtotal", "max_discount",
+                  "valid_from", "valid_to", "per_user_limit", "is_active", "used", "created_at"]
+        read_only_fields = ["id", "used", "created_at"]
+
+    def get_used(self, c):
+        return c.checkouts.filter(orders__status__in=list(st.STEPS)).distinct().count()
+
+    def validate_code(self, value):
+        value = value.strip().upper()
+        if not value.isalnum():
+            raise serializers.ValidationError("Use letters and numbers only, e.g. PLUS10.")
+        return value
+
+    def validate(self, attrs):
+        kind = attrs.get("kind", getattr(self.instance, "kind", None))
+        value = attrs.get("value", getattr(self.instance, "value", None))
+        if value is not None and value <= 0:
+            raise serializers.ValidationError({"value": ["Must be more than 0."]})
+        if kind == "percent" and value is not None and value > 100:
+            raise serializers.ValidationError({"value": ["A percent coupon can be at most 100."]})
+        start, end = attrs.get("valid_from", getattr(self.instance, "valid_from", None)), attrs.get("valid_to", getattr(self.instance, "valid_to", None))
+        if start and end and end < start:
+            raise serializers.ValidationError({"valid_to": ["Must be on or after the start date."]})
+        return attrs

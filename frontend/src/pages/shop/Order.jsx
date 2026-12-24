@@ -106,7 +106,8 @@ export default function Order() {
                     <dt>Method</dt><dd>{c.payment_method_label}</dd>
                     <dt>Status</dt><dd className={c.payment_status === 'paid' ? 'text-good' : ''}>{c.payment_status === 'paid' ? 'Paid' : 'Not paid yet'}</dd>
                     <dt>Subtotal</dt><dd>{rs(c.subtotal)}</dd>
-                    <dt>Delivery</dt><dd>{rs(c.delivery_fee)}</dd>
+                    <dt>Delivery</dt><dd>{c.is_plus && Number(c.delivery_fee) === 0 ? 'Free with Plus' : rs(c.delivery_fee)}</dd>
+                    {Number(c.discount) > 0 && <><dt>Coupon</dt><dd className="text-good">− {rs(c.discount)} <span className="font-semibold">({c.coupon_code})</span></dd></>}
                     <dt>Total</dt><dd>{rs(c.total)}</dd>
                   </dl>
                   {c.can_pay && (
