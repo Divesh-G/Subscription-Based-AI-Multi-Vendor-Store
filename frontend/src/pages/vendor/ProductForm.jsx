@@ -2,7 +2,8 @@
  * V4 Add / edit product (/vendor/products/new, /vendor/products/:id/edit).
  * Spec fields come from the category's spec template. Saving: 1) save details
  * (always as draft for new products), 2) upload new photos, 3) set the status.
- * Match prompt (Step 11) is MatchPrompt below; category suggestion and price check come in Step 12.
+ * MatchPrompt (algorithm 4) and CategorySuggestion + PriceCheck (algorithm 5, Naive Bayes and log-price z) help
+ * while typing. Publishing can hold a product as 'flagged' until an admin checks it.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -10,7 +11,7 @@ import DashShell from '../../components/DashShell.jsx';
 import Field from '../../components/Field.jsx';
 import Note from '../../components/Note.jsx';
 import { api } from '../../lib/api.js';
-import { fieldLabel } from '../../lib/format.js';
+import { fieldLabel, rs } from '../../lib/format.js';
 import useCategories from '../../lib/useCategories.js';
 
 const MAX_PHOTOS = 6;
@@ -27,6 +28,7 @@ export default function ProductForm() {
   const [images, setImages] = useState([]); // saved photos
   const [files, setFiles] = useState([]); // new photos
   const [status, setStatus] = useState('draft');
+  const [flags, setFlags] = useState([]); // why it is held (flagged) or was sent back (draft)
   const [err, setErr] = useState(null);
   const [busy, setBusy] = useState('');
   const set = (k) => (e) => setF({ ...f, [k]: e.target.value });
@@ -41,6 +43,7 @@ export default function ProductForm() {
       setVariants(grouped);
       setImages(p.images);
       setStatus(p.status);
+      setFlags(p.flags || []);
     }).catch((e) => setErr(e));
   }, [id]);
 
@@ -61,6 +64,18 @@ export default function ProductForm() {
     }, 600);
     return () => clearTimeout(t);
   }, [f.category, f.title, specs, id]);
+
+  // V4 CategorySuggestion and PriceCheck (algorithm 5)
+  const [nb, setNb] = useState(null);
+  const [hideSuggestion, setHideSuggestion] = useState(false);
+  useEffect(() => {
+    if (f.title.trim().length < 3) return setNb(null);
+    const t = setTimeout(() => {
+      const body = { title: f.title, description: f.description, category: f.category || null, price: f.price || null, product: id || null };
+      api('/vendor/classify/', { method: 'POST', body }).then(setNb).catch(() => setNb(null));
+    }, 600);
+    return () => clearTimeout(t);
+  }, [f.title, f.description, f.category, f.price, id]);
 
   function copyMatchSpecs() {
     const keys = new Set(template.filter((x) => x.type !== 'variant').map((x) => x.key));
@@ -104,8 +119,17 @@ export default function ProductForm() {
         files.forEach((file) => form.append('images', file));
         await api(`/vendor/products/${productId}/images/`, { method: 'POST', form });
       }
+      let final = saved;
       if (nextStatus !== saved.status) {
-        await api(`/vendor/products/${productId}/`, { method: 'PATCH', body: { status: nextStatus } });
+        final = await api(`/vendor/products/${productId}/`, { method: 'PATCH', body: { status: nextStatus } });
+      }
+      if (final.status === 'flagged') { // held by algorithm 5: stay and say why
+        setStatus('flagged');
+        setFlags(final.flags || []);
+        setBusy('');
+        if (!id) navigate(`/vendor/products/${productId}/edit`, { replace: true });
+        window.scrollTo(0, 0);
+        return;
       }
       navigate('/vendor/products');
     } catch (e) {
@@ -151,9 +175,18 @@ export default function ProductForm() {
 
         <div className="grid items-start gap-[clamp(24px,4vw,48px)] xl:grid-cols-[minmax(0,1fr)_300px]">
           <div className="min-w-0">
-            {status === 'flagged' && <Note title="Flagged">An admin is reviewing this product. You can still edit it.</Note>}
+            {status === 'flagged' && (
+              <Note title="Held" tone="bad">
+                An admin checks this product before it goes live. {flags.map((x) => x.text).join('. ')}.
+                <span className="mt-1 block text-[13px] text-mute">If it is right, wait for the admin. If not, fix it and publish again.</span>
+              </Note>
+            )}
+            {status === 'draft' && flags.length > 0 && (
+              <Note title="Sent back" tone="bad">An admin asked you to fix this before it goes live. {flags.map((x) => x.text).join('. ')}.</Note>
+            )}
             {general && <Note title="Check">{general}</Note>}
             <Field label="Product title" value={f.title} onChange={set('title')} error={err?.field('title')} maxLength={160} required />
+            <CategorySuggestion nb={nb} chosen={f.category} hidden={hideSuggestion} onAccept={(cid) => setF({ ...f, category: String(cid) })} onHide={() => setHideSuggestion(true)} />
             <div className="grid gap-x-3.5 sm:grid-cols-2">
               <Field label="Category" as="select" value={f.category} onChange={set('category')} error={err?.field('category')} required>
                 <option value="" disabled>Choose a category</option>
@@ -169,6 +202,8 @@ export default function ProductForm() {
                 <Field label="MRP (optional)" inputMode="decimal" value={f.mrp} onChange={set('mrp')} error={err?.field('mrp')} />
               </div>
             </div>
+
+            <PriceCheck nb={nb} chosen={f.category} />
 
             {specFields.length > 0 && (
               <>
@@ -257,5 +292,39 @@ export default function ProductForm() {
         </div>
       </form>
     </DashShell>
+  );
+}
+
+
+/** "Suggested · Category: Mobile phones (91%) · Accept · Choose another" (Naive Bayes, top category). */
+function CategorySuggestion({ nb, chosen, hidden, onAccept, onHide }) {
+  const top = nb?.suggestions?.[0];
+  if (!top || hidden) return null;
+  const pct = Math.floor(top.confidence * 100); // 99.9% shows as 99%, never a certain-looking 100%
+  if (String(top.id) === String(chosen)) {
+    return <p className="-mt-2 mb-4 text-[13px] text-mute">Category check: fits <b className="text-forest">{top.path}</b> ({pct}%).</p>;
+  }
+  return (
+    <Note title={nb.category_flag ? 'Check' : 'Suggested'} tone={nb.category_flag ? 'bad' : ''}>
+      Category: <b className="text-[14.5px] text-forest">{top.path} ({pct}%)</b>
+      {' · '}<button type="button" className="font-semibold underline underline-offset-4" onClick={() => onAccept(top.id)}>Accept</button>
+      {' · '}<button type="button" className="font-semibold underline underline-offset-4" onClick={onHide}>Choose another</button>
+      {nb.category_flag && <span className="mt-1 block text-[13px]">Published in the category you chose, an admin checks it first.</span>}
+    </Note>
+  );
+}
+
+/** "Products in this category usually cost Rs. X to Rs. Y" (mean -/+ 2 std of log price). */
+function PriceCheck({ nb, chosen }) {
+  const p = nb?.price;
+  if (!p || !chosen) return null;
+  const range = `usually cost ${rs(p.low)} to ${rs(p.high)}`;
+  if (p.position === 'inside') return <Note title="Price">Products in this category {range}. Your price is inside that range.</Note>;
+  const side = p.position === 'below' ? 'below' : 'above';
+  return (
+    <Note title="Check" tone={p.ok ? '' : 'bad'}>
+      Products in this category {range}. Your price is {p.ok ? `a little ${side}` : `far ${side}`} that range.
+      {!p.ok && <span className="mt-1 block text-[13px]">Check for a missing or extra zero. At this price an admin checks it before it goes live.</span>}
+    </Note>
   );
 }

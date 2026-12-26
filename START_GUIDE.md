@@ -97,7 +97,7 @@ Run the tests:
 ```powershell
 pytest
 ```
-Expected result: `358 passed` (about 25 seconds).
+Expected result: `387 passed` (about 25 seconds).
 
 ### 2.4 Frontend setup
 Open a second terminal:
@@ -172,6 +172,15 @@ The two API pages are DRF's built-in forms. Scroll down, fill in the JSON or the
 - On a product sold by more than one shop, customers see **Compare sellers**. That page ranks the offers by price, Trust Score, rating, delivery and the needs they pick (budget, minimum RAM), explains the best pick in one sentence and lists similar products. Shops below Trust Score 60 are shown but never the best pick.
 - Thresholds, weights and the two matching rules are in `backend\config\settings\algo.py`.
 - Measure it: `python manage.py run_evaluations --only compare` (matching accuracy with and without the rules, best pick versus cheapest).
+
+### Category and price check (algorithm 5)
+- While a vendor types a title, **Suggested** shows the category a Naive Bayes model thinks fits, and **Price** shows the usual price range of the chosen category.
+- When a product is published and its category looks wrong (the model is at least 70% sure of another one) or its price is far outside the usual range, it is held as **Flagged** instead of going live. The admin decides at **Flagged products**: publish it, or send it back to the vendor with the reason.
+- It needs live products to learn from (at least 20 in 2 or more categories; 5 prices per category for the price check). Until then nothing is suggested or flagged.
+- Settings are in `backend\config\settings\algo.py`. Measure it: `python manage.py run_evaluations --only classify`.
+
+### Algorithm results (admin overview)
+- Log in as admin: the **Overview** page shows the numbers to decide on and **Algorithm results**. **Run all evaluations** measures every algorithm and stores the numbers (EvalRun rows) for the report. Algorithms without enough data say "needs data"; seed the demo data first (Step 13).
 
 ### Stop everything
 Press `Ctrl + C` in each terminal. PostgreSQL can keep running.

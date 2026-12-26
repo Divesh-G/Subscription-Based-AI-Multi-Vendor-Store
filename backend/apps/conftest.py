@@ -65,3 +65,12 @@ def fresh_recommender():
     services.reset()
     yield
     services.reset()
+
+
+@pytest.fixture(autouse=True)
+def fresh_classifier():
+    """The Naive Bayes counts are cached in the process; start each test without them."""
+    from apps.classify import services
+    services.reset()
+    yield
+    services.reset()

@@ -133,13 +133,19 @@ class VendorProductSerializer(serializers.ModelSerializer):
     images = ImageSerializer(many=True, read_only=True)
     variants = serializers.SerializerMethodField()
     image = serializers.SerializerMethodField()
+    flags = serializers.SerializerMethodField()
 
     class Meta:
         model = Product
         fields = [
             "id", "slug", "title", "category", "category_path", "description", "price", "mrp", "stock",
-            "status", "specs", "variants", "image", "images", "created_at", "updated_at",
+            "status", "specs", "variants", "image", "images", "flags", "created_at", "updated_at",
         ]
+
+    def get_flags(self, obj):
+        """Why the product is held (flagged) or was sent back (draft): algorithm 5."""
+        from apps.classify.services import vendor_flags
+        return vendor_flags(obj)
 
     def get_variants(self, obj):
         return [{"key": v.key, "value": v.value} for v in obj.variants.all()]
@@ -198,8 +204,6 @@ class ProductWriteSerializer(serializers.ModelSerializer):
         if attrs.get("status") == Product.Status.ACTIVE:
             if product is None or not product.images.exists():
                 errors["status"] = "Add at least one photo before publishing."
-            elif product.status == Product.Status.FLAGGED:
-                errors["status"] = "This product is flagged; an admin must review it first."
 
         if errors:
             raise serializers.ValidationError(errors)
@@ -210,7 +214,9 @@ class ProductWriteSerializer(serializers.ModelSerializer):
         variants = validated_data.pop("variants", [])
         product = Product.objects.create(vendor=self.context["vendor"], **validated_data)
         self._set_variants(product, variants)
+        from apps.classify.services import after_save as check
         from apps.compare.services import after_save
+        check(product, None)       # Naive Bayes and price check (algorithm 5); may hold it as flagged
         after_save(product, None)  # offer matching (algorithm 4)
         return product
 
@@ -221,7 +227,9 @@ class ProductWriteSerializer(serializers.ModelSerializer):
         product = super().update(instance, validated_data)
         if variants is not None:
             self._set_variants(product, variants)
+        from apps.classify.services import after_save as check
         from apps.compare.services import after_save
+        check(product, changed)       # publishing a flagged product again re-runs the checks
         after_save(product, changed)  # re-match only if title, specs, category or status changed
         return product
 

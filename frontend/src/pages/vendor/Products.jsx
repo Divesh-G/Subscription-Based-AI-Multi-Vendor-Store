@@ -11,6 +11,14 @@ import { rs } from '../../lib/format.js';
 const TABS = [['', 'All', 'all'], ['active', 'Active', 'active'], ['draft', 'Draft', 'draft'], ['flagged', 'Flagged', 'flagged']];
 const CHIP = { active: ['Active', 'g'], draft: ['Draft', 'n'], flagged: ['Flagged', 'a'] };
 
+/** "Flagged: category and price" (waiting for admin) or "Sent back: price" (admin returned it to draft). */
+function chip(p) {
+  const [label, tone] = CHIP[p.status];
+  const why = (p.flags || []).map((f) => f.reason).join(' and ');
+  if (!why) return [label, tone];
+  return p.status === 'flagged' ? [`Flagged: ${why}`, 'a'] : [`Sent back: ${why}`, 'r'];
+}
+
 export default function Products() {
   const [status, setStatus] = useState('');
   const [data, setData] = useState(null);
@@ -43,16 +51,16 @@ export default function Products() {
             </thead>
             <tbody>
               {data?.results.map((p) => {
-                const [label, tone] = CHIP[p.status];
+                const [label, tone] = chip(p);
                 return (
                   <tr key={p.id}>
                     <td><div className="w-11"><Photo src={p.image} alt="" caption="" /></div></td>
-                    <td className="font-bold">{p.title}</td>
+                    <td><b>{p.title}</b>{p.flags?.length > 0 && <small className="mt-0.5 block text-[12.5px] text-mute">{p.flags.map((f) => f.text).join(' · ')}</small>}</td>
                     <td>{p.category_path}</td>
                     <td className="whitespace-nowrap text-right tabular-nums">{rs(p.price)}</td>
                     <td className={`text-right tabular-nums ${p.stock <= 5 ? 'font-bold text-bad' : ''}`}>{p.stock}</td>
                     <td><StatusChip tone={tone}>{label}</StatusChip></td>
-                    <td className="text-right"><Link to={`/vendor/products/${p.id}/edit`} className="underline underline-offset-4">{p.status === 'flagged' ? 'Fix' : 'Edit'}</Link></td>
+                    <td className="text-right"><Link to={`/vendor/products/${p.id}/edit`} className="underline underline-offset-4">{p.flags?.length ? 'Fix' : 'Edit'}</Link></td>
                   </tr>
                 );
               })}

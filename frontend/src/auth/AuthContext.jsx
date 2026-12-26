@@ -6,7 +6,7 @@ const AuthContext = createContext(null);
 /** Where each role lands after logging in. */
 export function homeFor(user) {
   if (!user) return '/login';
-  if (user.role === 'admin') return '/admin/vendors';
+  if (user.role === 'admin') return '/admin';
   if (user.role === 'vendor') return user.shop?.status === 'active' ? '/vendor' : '/vendor/apply';
   return '/';
 }

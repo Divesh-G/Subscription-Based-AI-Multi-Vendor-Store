@@ -45,9 +45,10 @@ Labels: Best overall (top score), Cheapest, Most trusted. Reason sentence is gen
 **Tests:** identical listings score >=0.95; different storage lowers score; low-trust vendor never best pick.
 
 ## 5. Naive Bayes category and price check (`apps/classify`)
-**Category:** multinomial Naive Bayes on title+description tokens with Laplace smoothing: `P(c|x) ~ P(c) * prod P(w|c)` computed in log space. Suggest the top category with confidence (shown in V4); flag a product if the vendor-chosen category is not in the top 2 and confidence of the top class >= 0.70.
-**Price:** per category keep mean and standard deviation of log(price); flag if |z| > 3. Show the usual range in V4.
-**Flow:** flagged products get `status=flagged` and appear in admin A1 and V3.
+**Category:** multinomial Naive Bayes on title+description tokens with Laplace smoothing: `P(c|x) ~ P(c) * prod P(w|c)` computed in log space. Suggest the top category with confidence (shown in V4); flag a product if the vendor-chosen category is not in the top 2 and confidence of the top class >= 0.70. Words never seen in training are skipped. No suggestion until there are `CLASSIFY_MIN_DOCS` (20) live products in 2+ categories.
+**Runner-up rule (Step 12, `CLASSIFY_RUNNER_UP_MIN = 0.10`, 0 turns it off):** a place below the first counts as "top 2" only with at least 10% probability. Found while testing: a phone listed under Clothing scored 99.8% Mobile phones, 0.1% Clothing; Clothing was second, so the rule as first written let it through. With few categories the second place is almost random. The evaluation reports the flag precision/recall with and without this rule.
+**Price:** per category keep mean and standard deviation of log(price); flag if |z| > 3. Show the usual range in V4 as exp(mean -/+ 2 std), rounded to 2 significant digits. The product being checked is left out of its own category's numbers (running sums n, sum x, sum x^2 minus its own x), so an extreme price cannot hide itself. Needs `CLASSIFY_MIN_PRICES` (5) live prices in the category.
+**Flow:** checks run when a vendor publishes, or edits a live product's title, description, category or price. Any reason sets `status=flagged` (not public) and creates `ClassifierFlag` rows; the product appears in admin A1 and `/admin/flags`, and in V3 with its reasons. Admin "Looks fine, publish" (flag dismissed; the same category or price is not flagged again) or "Send back to vendor" (product to draft, the vendor sees why). A vendor can fix a flagged product and publish again: the checks run again.
 **Evaluate:** train/test split of seeded labelled data; accuracy and confusion matrix; precision/recall of outlier flags on injected outliers.
 **Tests:** known tiny corpus; unseen word smoothing.
 

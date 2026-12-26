@@ -22,6 +22,8 @@ import Products from './pages/vendor/Products.jsx';
 import Storefront from './pages/shop/Storefront.jsx';
 import Compare from './pages/shop/Compare.jsx';
 import Matches from './pages/admin/Matches.jsx';
+import Flags from './pages/admin/Flags.jsx';
+import Overview from './pages/admin/Overview.jsx';
 import TrustScore from './pages/vendor/TrustScore.jsx';
 
 const customer = (page) => <RequireRole role="customer">{page}</RequireRole>;
@@ -55,11 +57,12 @@ export default function App() {
           <Route path="/vendor/orders" element={vendor(<Orders />)} />
           <Route path="/vendor/trust-score" element={vendor(<TrustScore />)} />
 
-          <Route path="/admin" element={<Navigate to="/admin/vendors" replace />} />
+          <Route path="/admin" element={admin(<Overview />)} />
           <Route path="/admin/vendors" element={admin(<Vendors />)} />
           <Route path="/admin/categories" element={admin(<CategorySpecs />)} />
           <Route path="/admin/plans" element={admin(<Plans />)} />
           <Route path="/admin/matches" element={admin(<Matches />)} />
+          <Route path="/admin/flags" element={admin(<Flags />)} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

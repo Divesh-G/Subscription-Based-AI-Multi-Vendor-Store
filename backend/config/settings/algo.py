@@ -53,3 +53,18 @@ BEST_PICK_WEIGHTS = {
 BEST_PICK_MIN_TRUST = 60         # below: shown, marked "Not eligible for best pick", never chosen
 ALTERNATIVES_COUNT = 3
 MATCH_EVAL_SEED = 11
+
+# ---- Algorithm 5: Naive Bayes category check and price check (apps/classify) ----
+CLASSIFY_ALPHA = 1.0             # Laplace smoothing: P(w|c) = (count + alpha) / (words in c + alpha * |V|)
+CLASSIFY_TOP_N = 2               # flag when the vendor's category is not among the top 2 ...
+CLASSIFY_MIN_CONFIDENCE = 0.70   # ... and the top category's probability is at least 0.70
+CLASSIFY_RUNNER_UP_MIN = 0.10    # added in Step 12: 2nd place counts only with >= 10% (0 = rule as first written)
+CLASSIFY_SUGGESTIONS = 3         # categories suggested in V4
+CLASSIFY_MIN_DOCS = 20           # fewer live products than this: no category suggestion or flag yet
+CLASSIFY_PRICE_Z = 3.0           # flag when |z| of log(price) in its category is above this
+CLASSIFY_RANGE_Z = 2.0           # "usually Rs. X to Rs. Y" = mean -/+ 2 std of log(price)
+CLASSIFY_MIN_PRICES = 5          # a category needs this many live prices before prices are checked
+CLASSIFY_REBUILD_MINUTES = 30    # the counts are rebuilt in memory at most this often
+CLASSIFY_EVAL_TEST_SHARE = 0.2   # evaluation: 80% train, 20% test
+CLASSIFY_EVAL_OUTLIER_FACTOR = 10   # injected price outliers: x10 or /10 of the real price
+CLASSIFY_EVAL_SEED = 12

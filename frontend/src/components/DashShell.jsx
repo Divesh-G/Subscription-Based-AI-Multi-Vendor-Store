@@ -13,9 +13,10 @@ const NAV = {
     { label: 'Trust Score', to: '/vendor/trust-score' },
   ],
   admin: [
-    { label: 'Overview' },
+    { label: 'Overview', to: '/admin', end: true },
     { label: 'Vendors', to: '/admin/vendors' },
     { label: 'Match review', to: '/admin/matches' },
+    { label: 'Flagged products', to: '/admin/flags' },
     { label: 'Plans and coupons', to: '/admin/plans' },
     { label: 'Category specs', to: '/admin/categories' },
   ],

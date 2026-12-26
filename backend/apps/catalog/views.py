@@ -140,7 +140,7 @@ class VendorProductMixin:
     def get_queryset(self):
         return (
             Product.objects.filter(vendor=self.request.user.vendor)
-            .select_related("category", "category__parent").prefetch_related("images", "variants")
+            .select_related("category", "category__parent").prefetch_related("images", "variants", "flags")
         )
 
 

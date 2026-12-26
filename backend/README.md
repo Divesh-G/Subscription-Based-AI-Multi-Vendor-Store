@@ -149,6 +149,12 @@ Invoke-RestMethod -Uri http://localhost:8000/api/auth/check/admin/ -Headers $h  
 | GET | `vendor/products/match/?category=&title=&specs=&exclude=` | approved vendor | V4 match prompt: best existing listing, decision, per-attribute parts |
 | GET | `admin/matches/?status=borderline\|auto\|confirmed\|rejected` | admin | A3 pairs with breakdown and `counts` |
 | POST | `admin/matches/:id/confirm/`, `admin/matches/:id/split/` | admin | group the pair, or keep (or make) them separate |
+| POST | `vendor/classify/` | approved vendor | V4, algorithm 5: `{title, description?, category?, price?, product?}` returns `suggestions`, `category_flag`, `price` (usual range, z, ok) |
+| GET | `admin/flags/?status=open\|dismissed\|actioned` | admin | products held by the category or price check, with the evidence and `counts` |
+| POST | `admin/flags/:product_id/approve/`, `admin/flags/:product_id/send-back/` | admin | publish it (same values not flagged again) or back to draft for the vendor |
+| GET | `admin/summary/` | admin | A1: vendors waiting, active vendors, orders today, Plus members; "Needs your decision" list |
+| GET | `admin/algorithm-results/` | admin | newest EvalRun of each algorithm and the headline numbers |
+| POST | `admin/algorithm-results/run/` | admin | run every evaluation now and store it; `errors` lists the ones without enough data |
 | PATCH | `vendor/orders/:id/status/` | approved vendor | `{status}`; rules in `apps/orders/status.py` (placed→packed→shipped→delivered, placed→cancelled) |
 
 ## Layout
@@ -156,7 +162,7 @@ Invoke-RestMethod -Uri http://localhost:8000/api/auth/check/admin/ -Headers $h  
 ```
 backend/
   config/settings/base.py   settings, all secrets from .env
-  config/settings/algo.py   algorithm weights (search from Step 8; Steps 9 to 12 add the rest)
+  config/settings/algo.py   every algorithm weight, threshold and limit
   apps/common/permissions.py  IsAdmin, IsVendor, IsCustomer
   apps/accounts/            User (email login, role), Address, auth endpoints, tests
   apps/vendors/             Vendor (shop), apply, admin approve/reject (services.py), tests
@@ -173,13 +179,17 @@ backend/
   apps/search/              ALGORITHM 3. core.py = normalise, two-row Levenshtein, correction, field-weighted
                             score (pure Python); services.py = index from the catalog; Synonym, IndexVersion;
                             evaluate.py = typo queries and hit-rate@10 versus ILIKE
-  apps/evaluation/          EvalRun; runners.py; run_evaluations command
+  apps/evaluation/          EvalRun; runners.py (one per algorithm, A1 headlines); run_evaluations command;
+                            views.py = A1 summary, algorithm results, run all
   apps/recommend/           ALGORITHM 1. core.py = implicit scores, cosine, item-based CF, TF-IDF, blend
                             (plain Python, sparse dicts); services.py = model cache and rails; Interaction;
                             signals.py records bag, order and rating; evaluate.py = Precision@K and RMSE
   apps/compare/             ALGORITHM 4. core.py = match score with the two rules, best pick, alternatives
                             (pure Python); services.py = grouping on save, admin decisions, compare page;
                             MatchCandidate; evaluate.py = matching accuracy and best pick versus cheapest
+  apps/classify/            ALGORITHM 5. core.py = multinomial Naive Bayes (Laplace, log space), log-price z
+                            (pure Python); services.py = checks on publish, admin decisions; ClassifierFlag;
+                            evaluate.py = accuracy, confusion matrix, flag precision/recall on injected errors
   apps/trust/               ALGORITHM 2. core.py = Bayesian rating, parts, score, bands (pure Python);
                             services.py = counts from orders and reviews; badge.py; signals.py; refresh_trust command
   private_media/            registration documents, never served publicly (not in Git)
