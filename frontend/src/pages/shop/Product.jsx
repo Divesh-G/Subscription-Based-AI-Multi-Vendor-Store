@@ -1,12 +1,14 @@
 /**
  * C3 Product detail: gallery, price, variants, specs, description, reviews (Step 6).
- * Trust Score of the shop (badge + "Why this shop is trusted"); the compare band comes in Step 11.
+ * Trust Score of the shop (badge + "Why this shop is trusted"), "You may also like" (recommender);
+ * the compare band comes in Step 11. Logged-in customers send their token so the view is recorded.
  */
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
 import { useAuth } from '../../auth/AuthContext.jsx';
 import { useCart } from '../../cart/CartContext.jsx';
 import QtyStepper from '../../components/QtyStepper.jsx';
+import { ProductRail } from '../../components/ProductCard.jsx';
 import Reviews from '../../components/Reviews.jsx';
 import { RatingLine } from '../../components/Stars.jsx';
 import Photo from '../../components/Photo.jsx';
@@ -18,6 +20,7 @@ import { TrustBadge, TrustCard } from '../../components/Trust.jsx';
 
 export default function Product() {
   const { slug } = useParams();
+  const [similar, setSimilar] = useState([]);
   const [p, setP] = useState(null);
   const [error, setError] = useState('');
   const [active, setActive] = useState(0);
@@ -36,7 +39,9 @@ export default function Product() {
     setChoice({});
     setQty(1);
     setBagMsg(null);
-    api(`/products/${slug}/`, { auth: false }).then(setP).catch((e) => setError(e.status === 404 ? 'This product is not available.' : e.message));
+    api(`/products/${slug}/`).then(setP).catch((e) => setError(e.status === 404 ? 'This product is not available.' : e.message));
+    setSimilar([]);
+    api(`/recommendations/?for=product&product=${encodeURIComponent(slug)}`).then((d) => setSimilar(d.results)).catch(() => setSimilar([]));
   }, [slug]);
 
   /** After a review is posted, edited or deleted, fetch the new average for the rating line. */
@@ -151,6 +156,12 @@ export default function Product() {
           </div>
         </div>
         <Reviews slug={p.slug} onChange={refreshRating} />
+        {similar.length > 0 && (
+          <section className="mt-16 border-t border-line pt-10" aria-labelledby="similar">
+            <h2 id="similar" className="mb-8 font-serif text-[clamp(30px,3.4vw,44px)] leading-none tracking-[-.02em]">You may also <em className="italic text-terra">like</em></h2>
+            <ProductRail products={similar} />
+          </section>
+        )}
       </main>
       <SiteFooter />
     </>

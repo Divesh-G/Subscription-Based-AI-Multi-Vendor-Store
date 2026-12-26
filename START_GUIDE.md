@@ -97,7 +97,7 @@ Run the tests:
 ```powershell
 pytest
 ```
-Expected result: `308 passed` (about 25 seconds).
+Expected result: `331 passed` (about 25 seconds).
 
 ### 2.4 Frontend setup
 Open a second terminal:
@@ -161,6 +161,11 @@ The two API pages are DRF's built-in forms. Scroll down, fill in the JSON or the
 - Vendors see the details and tips at **Trust Score** in their dashboard.
 - The score updates by itself when an order or review changes. Once a day, also run `python manage.py refresh_trust`, because the marketplace averages move for every shop.
 - Weights and limits are in `backend\config\settings\algo.py`.
+
+### Recommendations (algorithm 1)
+- The home page shows **Picked for you** to logged-in customers and **Popular now** to visitors. Product pages show **You may also like**.
+- It learns from what customers do: viewing a product (logged in), adding it to the bag, ordering it and rating it. Nothing to run by hand: the model refreshes itself every 30 minutes, and each customer's own actions count at once.
+- Measure it: `python manage.py run_evaluations --only recommend` stores Precision@5, Precision@10 and RMSE for popularity, CF only, TF-IDF only and the hybrid. It needs the demo data (Step 13) for meaningful numbers.
 
 ### Stop everything
 Press `Ctrl + C` in each terminal. PostgreSQL can keep running.

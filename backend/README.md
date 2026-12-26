@@ -121,6 +121,7 @@ Invoke-RestMethod -Uri http://localhost:8000/api/auth/check/admin/ -Headers $h  
 | POST | `products/:slug/reviews/` | customer | `{rating 1..5, text?}`; only after the shop order with this product is Delivered; one per product (403 / 400 otherwise) |
 | PATCH/DELETE | `reviews/:id/` | author | edit or remove own review; the product average is recomputed |
 | PATCH | `admin/reviews/:id/` | admin | `{is_hidden}`; hidden reviews are kept but not shown or counted |
+| GET | `recommendations/?for=home` or `?for=product&product=:slug` | anyone (personal when logged in) | `strategy` (hybrid / content / popular) and `results` (product cards) |
 | GET | `vendors/:slug/` | anyone | C11 shop page: about, product count, review average, `trust` (score, band, is_new, parts) |
 | GET | `vendor/trust-score/` | approved vendor | V6: score, band, parts (`value` 0..1, `shown`, `weight`, `from_market`), 12-week `trend`, `tips` |
 | GET | `search/?q=&category=&min_price=&max_price=&vendor=&min_trust=&sort=&exact=1&page=` | anyone | C2, algorithm 3: `corrected_query` and `changes` for "Did you mean", `exact=1` searches the words as typed; `sort` best (default with q) / trust / price_asc / price_desc / new; `min_trust` 0..100; `categories` counts and `shop_count` for the filter panel |
@@ -169,6 +170,9 @@ backend/
                             score (pure Python); services.py = index from the catalog; Synonym, IndexVersion;
                             evaluate.py = typo queries and hit-rate@10 versus ILIKE
   apps/evaluation/          EvalRun; runners.py; run_evaluations command
+  apps/recommend/           ALGORITHM 1. core.py = implicit scores, cosine, item-based CF, TF-IDF, blend
+                            (plain Python, sparse dicts); services.py = model cache and rails; Interaction;
+                            signals.py records bag, order and rating; evaluate.py = Precision@K and RMSE
   apps/trust/               ALGORITHM 2. core.py = Bayesian rating, parts, score, bands (pure Python);
                             services.py = counts from orders and reviews; badge.py; signals.py; refresh_trust command
   private_media/            registration documents, never served publicly (not in Git)

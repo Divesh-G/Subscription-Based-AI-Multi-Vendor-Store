@@ -25,3 +25,14 @@ TRUST_NEW_SHOP_ORDERS = 5        # fewer orders than this shows "New shop"
 TRUST_BANDS = (80, 60)           # >= 80 good (green), 60-79 warn (amber), below bad (red)
 # Used only while the whole marketplace has no data for a part (a brand-new site).
 TRUST_START_VALUES = {"rating_mean": 4.0, "ontime": 0.9, "noncancel": 0.95, "response": 0.5}
+
+# ---- Algorithm 1: hybrid recommender (apps/recommend) ----
+RECOMMEND_SIGNALS = {"view": 1, "cart": 3, "order": 5}   # implicit score = strongest signal ...
+RECOMMEND_RATING_CENTRE = 3      # ... plus (rating - 3) when the customer rated the product
+RECOMMEND_ALPHA = 0.6            # hybrid = alpha * CF + (1 - alpha) * content
+RECOMMEND_MIN_INTERACTIONS = 5   # fewer products touched: content only (cold start)
+RECOMMEND_NEIGHBOURS = 50        # similar products kept per product for item-based CF
+RECOMMEND_RAIL_SIZE = 8          # products in a "Picked for you" / "You may also like" rail
+RECOMMEND_REBUILD_MINUTES = 30   # the similarity model is rebuilt in memory at most this often
+RECOMMEND_EVAL_HOLDOUT = 0.2     # evaluation: each user's last 20% of interactions are hidden
+RECOMMEND_EVAL_K = (5, 10)

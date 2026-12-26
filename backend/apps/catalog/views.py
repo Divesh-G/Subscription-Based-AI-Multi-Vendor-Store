@@ -97,6 +97,14 @@ class ProductDetailView(generics.RetrieveAPIView):
     def get_queryset(self):
         return public_products().prefetch_related("variants")
 
+    def retrieve(self, request, *args, **kwargs):
+        """Also records a view for logged-in customers (recommender signal)."""
+        response = super().retrieve(request, *args, **kwargs)
+        if request.user.is_authenticated:
+            from apps.recommend.services import record_view
+            record_view(request.user, self.get_object())
+        return response
+
 
 class HomeView(APIView):
     """GET home/ : data for the C1 home page shell.

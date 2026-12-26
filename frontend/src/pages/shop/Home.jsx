@@ -1,6 +1,6 @@
 /**
- * C1 Home, Step 3 shell: hero, category mosaic, new products rail, shops, become a vendor.
- * "Picked for you" (recommender, Step 10), trending (Step 4+) and Trust badges (Step 9) come later.
+ * C1 Home: hero, category mosaic, "Picked for you" (recommender, GET recommendations/?for=home),
+ * new products rail, shops with Trust badges, become a vendor.
  */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -37,9 +37,12 @@ function ArrowLink({ to, children }) {
 
 export default function Home() {
   const [data, setData] = useState(null);
+  const [picked, setPicked] = useState(null);
   useEffect(() => {
     api('/home/', { auth: false }).then(setData).catch(() => setData({ categories: [], new_products: [], shops: [] }));
+    api('/recommendations/?for=home').then(setPicked).catch(() => setPicked(null));
   }, []);
+  const personal = picked && picked.strategy !== 'popular';
   const [lead, second] = data?.new_products || [];
 
   return (
@@ -99,9 +102,22 @@ export default function Home() {
           </div>
         </section>
 
+        {/* Picked for you (algorithm 1) */}
+        {picked?.results.length > 0 && (
+          <section className="mx-auto max-w-6xl px-6 py-14" aria-labelledby="picked-title">
+            <SectionHead n="02" eyebrow={personal ? 'Picked for you' : 'Popular now'}>
+              <span id="picked-title">{personal ? <>Chosen for <em>you</em></> : <>What people <em>buy</em> here</>}</span>
+            </SectionHead>
+            <ProductRail products={picked.results} />
+            <p className="mt-4 text-[13px] text-mute">
+              {personal ? 'Based on what you viewed, added and bought, and on what similar customers chose.' : 'The most bought and liked products. Log in and browse to get your own picks.'}
+            </p>
+          </section>
+        )}
+
         {/* New products */}
         <section id="new" className="mx-auto max-w-6xl scroll-mt-6 px-6 py-14" aria-labelledby="new-title">
-          <SectionHead n="02" eyebrow="New this week" link={<ArrowLink to="/search">View all</ArrowLink>}>
+          <SectionHead n="03" eyebrow="New this week" link={<ArrowLink to="/search">View all</ArrowLink>}>
             <span id="new-title">Fresh from <em>our</em> shops</span>
           </SectionHead>
           {data && data.new_products.length === 0 ? (
@@ -116,7 +132,7 @@ export default function Home() {
           <section className="border-y border-line bg-white/50" aria-labelledby="shops-title">
             <div className="mx-auto grid max-w-6xl gap-10 px-6 py-16 lg:grid-cols-[0.8fr_2fr]">
               <div>
-                <p className="eyebrow"><span className="text-terra">03</span>&nbsp;&nbsp;Independent stores</p>
+                <p className="eyebrow"><span className="text-terra">04</span>&nbsp;&nbsp;Independent stores</p>
                 <h2 id="shops-title" className="mt-3 font-serif text-[clamp(34px,4vw,52px)] leading-none tracking-[-.02em]">Shops with a <em>name</em> and a record</h2>
                 <p className="mt-5 text-[14.5px] text-[#3b4239]">Every store is approved by our team before it can sell.</p>
               </div>
@@ -140,7 +156,7 @@ export default function Home() {
         {/* Become a vendor */}
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-6 py-20 lg:grid-cols-[1.1fr_1fr]" aria-labelledby="bv-title">
           <div>
-            <p className="eyebrow"><span className="text-terra">04</span>&nbsp;&nbsp;For makers and shop owners</p>
+            <p className="eyebrow"><span className="text-terra">05</span>&nbsp;&nbsp;For makers and shop owners</p>
             <h2 id="bv-title" className="mt-3 font-serif text-[clamp(40px,5vw,68px)] leading-[.95] tracking-[-.02em]">Open a store.<br /><em>Keep your brand.</em></h2>
             <p className="mt-5 max-w-[46ch] text-[15.5px] text-[#3b4239]">Sell to customers across Nepal under your own shop name. We handle the marketplace so you can run the shop.</p>
             <ol className="mt-8 grid gap-x-8 gap-y-4 border-t border-line pt-6 text-[14.5px] font-semibold sm:grid-cols-2">

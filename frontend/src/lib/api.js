@@ -1,7 +1,8 @@
 /**
  * Small fetch wrapper for the Django API.
  * - Adds the JWT access token.
- * - On a 401, uses the refresh token once to get a new access token and retries.
+ * - On a 401, uses the refresh token once to get a new access token and retries;
+ *   if the session has ended, retries once without a token (public pages still work).
  * - Throws ApiError with the server's field errors so forms can show them.
  */
 const KEYS = { access: 'sbmvs.access', refresh: 'sbmvs.refresh' };
@@ -82,8 +83,10 @@ export async function api(path, { method = 'GET', body, form, auth = true, raw =
     throw new ApiError(0, { detail: 'Cannot reach the server. Check that the backend is running.' });
   }
 
-  if (res.status === 401 && auth && !retried && (await refreshAccess())) {
-    return api(path, { method, body, form, auth, raw }, true);
+  if (res.status === 401 && auth && !retried && headers.Authorization) {
+    if (await refreshAccess()) return api(path, { method, body, form, auth, raw }, true);
+    // The session ended (tokens cleared): try once as a visitor, so public pages still load.
+    return api(path, { method, body, form, auth: false, raw }, true);
   }
   if (raw && res.ok) return res;
 

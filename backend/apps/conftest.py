@@ -56,3 +56,12 @@ def fresh_search_index():
     services._INDEX = None
     yield
     services._INDEX = None
+
+
+@pytest.fixture(autouse=True)
+def fresh_recommender():
+    """The recommender model is cached in the process; start each test without it."""
+    from apps.recommend import services
+    services.reset()
+    yield
+    services.reset()
