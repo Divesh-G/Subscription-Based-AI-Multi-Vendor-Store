@@ -8,6 +8,7 @@ import QtyStepper from '../../components/QtyStepper.jsx';
 import SiteFooter from '../../components/SiteFooter.jsx';
 import SiteHeader from '../../components/SiteHeader.jsx';
 import { optionText, rs } from '../../lib/format.js';
+import { TrustBadge } from '../../components/Trust.jsx';
 
 export default function Cart() {
   const { cart, setQty, remove, reload } = useCart();
@@ -44,7 +45,7 @@ export default function Cart() {
               {shops.map((shop) => (
                 <section key={shop.vendor.slug} className="border border-line bg-white" aria-label={shop.vendor.shop_name}>
                   <header className="flex items-center justify-between gap-3 border-b border-line bg-sand-lt/60 px-4 py-3">
-                    <b className="text-[14.5px]">{shop.vendor.shop_name}</b>
+                    <span className="flex items-center gap-3"><Link to={`/vendors/${shop.vendor.slug}`} className="text-[14.5px] font-bold">{shop.vendor.shop_name}</Link><TrustBadge trust={shop.vendor.trust} label={false} size="sm" /></span>
                     <span className="border border-line bg-white px-2 py-1 text-[11px] font-extrabold uppercase tracking-[.07em] text-mute">
                       {cart.is_plus ? 'Free delivery with Plus' : `Delivery ${rs(shop.delivery_fee)}`}
                     </span>

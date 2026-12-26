@@ -61,6 +61,11 @@ def cover_url(product):
 class VendorBriefSerializer(serializers.Serializer):
     shop_name = serializers.CharField()
     slug = serializers.CharField()
+    trust = serializers.SerializerMethodField()
+
+    def get_trust(self, vendor):
+        from apps.trust.badge import badge
+        return badge(vendor)
 
 
 class ProductCardSerializer(serializers.ModelSerializer):
@@ -85,9 +90,15 @@ class ProductDetailSerializer(ProductCardSerializer):
     images = ImageSerializer(many=True, read_only=True)
     specs = serializers.SerializerMethodField()
     variants = serializers.SerializerMethodField()
+    vendor_trust = serializers.SerializerMethodField()
 
     class Meta(ProductCardSerializer.Meta):
-        fields = ProductCardSerializer.Meta.fields + ["description", "stock", "images", "specs", "variants"]
+        fields = ProductCardSerializer.Meta.fields + ["description", "stock", "images", "specs", "variants", "vendor_trust"]
+
+    def get_vendor_trust(self, obj):
+        """C3 "Why this shop is trusted": the score and its parts."""
+        from apps.trust.services import breakdown
+        return breakdown(obj.vendor)
 
     def get_category(self, obj):
         c = obj.category

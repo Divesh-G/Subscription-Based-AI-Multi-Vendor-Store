@@ -1,15 +1,16 @@
 """Vendor application (V1), vendor area entry (V2) and admin approval (A2)."""
-from django.db.models import Count, Sum
+from django.db.models import Avg, Count, Sum
 from django.utils import timezone
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
-from rest_framework import generics, status
+from rest_framework import generics, permissions, status
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.catalog.models import Category
 from apps.common.permissions import IsAdmin, IsApprovedVendor, IsVendor
+from apps.trust import services as trust_services
 
 from . import services
 from .models import Vendor
@@ -61,7 +62,7 @@ class VendorSummaryView(APIView):
     """GET vendor/summary/ : the vendor dashboard (V2). Only approved shops.
 
     sales_this_month = sum of order subtotals this calendar month, cancelled orders excluded.
-    Trust Score is added in Step 9.
+    trust = the Trust Score and its parts (apps/trust), for the TrustSummary panel.
     """
 
     permission_classes = [IsApprovedVendor]
@@ -85,6 +86,30 @@ class VendorSummaryView(APIView):
                 "active_products": Product.objects.filter(vendor=shop, status=Product.Status.ACTIVE).count(),
             },
             "low_stock": [{"id": p.id, "title": p.title, "stock": p.stock} for p in low],
+            "trust": trust_services.breakdown(shop),
+        })
+
+
+class StorefrontView(APIView):
+    """GET vendors/:slug/ : C11 public shop page (approved shops only). Products come from
+    GET search/?vendor=:slug so the grid can sort and page like search."""
+
+    permission_classes = [permissions.AllowAny]
+
+    def get(self, request, slug):
+        from apps.catalog.models import Product
+        from apps.reviews.models import Review
+
+        shop = get_object_or_404(Vendor.objects.select_related("main_category"), slug=slug, status=Vendor.Status.ACTIVE)
+        reviews = Review.objects.filter(vendor=shop, is_hidden=False).aggregate(avg=Avg("rating"), n=Count("id"))
+        return Response({
+            "shop_name": shop.shop_name, "slug": shop.slug, "about": shop.about,
+            "category": shop.main_category.name, "category_slug": shop.main_category.slug,
+            "logo": request.build_absolute_uri(shop.logo.url) if shop.logo else None,
+            "approved_at": shop.approved_at,
+            "product_count": Product.objects.filter(vendor=shop, status=Product.Status.ACTIVE).count(),
+            "rating": {"average": round(reviews["avg"], 2) if reviews["avg"] else None, "count": reviews["n"]},
+            "trust": trust_services.breakdown(shop),
         })
 
 

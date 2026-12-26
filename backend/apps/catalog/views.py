@@ -11,6 +11,7 @@ from rest_framework.views import APIView
 
 from apps.common.permissions import IsAdmin, IsApprovedVendor
 from apps.vendors.models import Vendor
+from apps.trust.badge import badge
 
 from . import specs as spec_rules
 from .models import Category, Product, ProductImage, SpecTemplate
@@ -116,7 +117,7 @@ class HomeView(APIView):
             "categories": category_tree(Category.objects.filter(is_active=True, parent__isnull=True)),
             "new_products": ProductCardSerializer(products[:8], many=True).data,
             "shops": [{
-                "shop_name": s.shop_name, "slug": s.slug, "about": s.about,
+                "shop_name": s.shop_name, "slug": s.slug, "about": s.about, "trust": badge(s),
                 "category": s.main_category.name, "product_count": s.live,
                 "thumbs": [p["image"] for p in ProductCardSerializer(products.filter(vendor=s)[:3], many=True).data],
             } for s in shops],

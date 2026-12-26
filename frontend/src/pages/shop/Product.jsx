@@ -1,6 +1,6 @@
 /**
  * C3 Product detail: gallery, price, variants, specs, description, reviews (Step 6).
- * Trust Score (Step 9) and the compare band (Step 11) come later.
+ * Trust Score of the shop (badge + "Why this shop is trusted"); the compare band comes in Step 11.
  */
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -14,6 +14,7 @@ import SiteFooter from '../../components/SiteFooter.jsx';
 import SiteHeader from '../../components/SiteHeader.jsx';
 import { api } from '../../lib/api.js';
 import { rs } from '../../lib/format.js';
+import { TrustBadge, TrustCard } from '../../components/Trust.jsx';
 
 export default function Product() {
   const { slug } = useParams();
@@ -88,7 +89,10 @@ export default function Product() {
           </div>
 
           <div>
-            <p className="eyebrow">{p.vendor.shop_name}</p>
+            <p className="flex flex-wrap items-center gap-x-4 gap-y-2 text-[14px]">
+              <span>Sold by <Link to={`/vendors/${p.vendor.slug}`} className="font-bold underline underline-offset-4">{p.vendor.shop_name}</Link></span>
+              <TrustBadge trust={p.vendor.trust} />
+            </p>
             <h1 className="mt-3 font-serif text-[clamp(34px,3.6vw,48px)] leading-[1.02] tracking-[-.015em]">{p.title}</h1>
             {p.rating_count > 0 && <p className="mt-3"><RatingLine average={p.rating_avg} count={p.rating_count} href="#reviews" /></p>}
             <p className="mt-5 font-serif text-[44px] leading-none tracking-[-.02em]">
@@ -138,7 +142,12 @@ export default function Product() {
                 <p className="whitespace-pre-line text-[15.5px] leading-relaxed text-[#3b4239]">{p.description}</p>
               </section>
             )}
-            <p className="mt-10 border-t border-line pt-5 text-[14px]">Sold by <Link to={`/search?vendor=${p.vendor.slug}`} className="font-bold underline underline-offset-4">{p.vendor.shop_name}</Link></p>
+            {p.vendor_trust && (
+              <div className="mt-10">
+                <TrustCard trust={p.vendor_trust} title="Why this shop is trusted" />
+                <p className="mt-3 text-[14px]"><Link to={`/vendors/${p.vendor.slug}`} className="font-bold underline underline-offset-4">Visit {p.vendor.shop_name}</Link></p>
+              </div>
+            )}
           </div>
         </div>
         <Reviews slug={p.slug} onChange={refreshRating} />

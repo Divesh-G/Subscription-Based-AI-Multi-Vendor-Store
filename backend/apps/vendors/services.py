@@ -33,6 +33,8 @@ def approve(vendor, admin):
     vendor.reviewed_by = admin
     vendor.reject_reason = ""
     vendor.save(update_fields=["status", "approved_at", "reviewed_at", "reviewed_by", "reject_reason"])
+    from apps.trust.services import refresh
+    refresh(vendor)  # a new shop starts at the marketplace values, marked "New shop"
     return vendor
 
 

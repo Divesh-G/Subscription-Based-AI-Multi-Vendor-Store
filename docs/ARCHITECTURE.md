@@ -54,7 +54,7 @@ sbmvs/
 - `Coupon(code, description, kind[percent|flat], value, audience[all|plus|new], min_subtotal, max_discount, valid_from, valid_to, per_user_limit, is_active)`. `Cart.coupon` holds the applied code; `Checkout.coupon` and `coupon_code` record it; `Order.discount` is each shop's proportional share (`apps/orders/coupons.py`).
 - `PlusPlan(code, name, price, period_days, trial_days, is_active, sort)`; `PlusMembership(user (one row), plan, status[trial|active|cancelled|expired], current_period_end, trial_used, cancelled_at)`; `PlusPurchase(number PL-xxxxx, user, plan, amount, period_days, status[unpaid|paid])`. A purchase is paid through `Payment` like a checkout (a Payment belongs to exactly one checkout or one purchase); a verified payment adds `period_days` after the time left. Nothing renews automatically (the sandboxes have no recurring payments), so Cancelled only means "do not show me as renewing"; `expire_memberships` sets Expired after the end date.
 - `Interaction(user, product, kind[view|cart|order|rating], value, ts)` for the recommender
-- `VendorTrust(vendor, score, components JSONB, computed_at)`
+- `VendorTrust(vendor, day, score, band, is_new, components JSONB, stats JSONB, computed_at)`: one row per shop per day (history for the V6 trend). The latest score is copied to `Vendor.trust_score` and `Vendor.trust_is_new` so search can filter and sort on it. Recomputed by signals when an order or review of the shop changes, when a shop is approved, and daily by `refresh_trust`.
 - `MatchCandidate(product_a, product_b, score, breakdown JSONB, status[auto|borderline|confirmed|rejected])`
 - `ClassifierFlag(product, reason[category|price], detail, status[open|dismissed|actioned])`
 - `Synonym(term, maps_to, is_active)`: search synonyms, both ways (jutta = shoes); starting list in migration `search/0002`, more added in Django admin. `IndexVersion(token)`: one row whose token changes when products, categories, shops or synonyms change, so every server process rebuilds its in-memory search index.
@@ -63,14 +63,14 @@ sbmvs/
 ## REST API (prefix /api, JSON, JWT bearer)
 Auth: `POST auth/register/`, `POST auth/login/`, `POST auth/refresh/`, `GET/PATCH me/`, `GET/POST me/addresses/`
 Catalog: `GET home/`, `GET categories/`, `GET categories/:id/spec-template/`, `GET products/?category=&q=&min_price=&max_price=&min_trust=&delivery=&sort=`, `GET products/:slug/`, `GET products/:slug/reviews/`, `POST products/:slug/reviews/`, `PATCH/DELETE reviews/:id/`, `PATCH admin/reviews/:id/` (hide), `GET vendors/:slug/`
-Search: `GET search/?q=&category=&min_price=&max_price=&vendor=&sort=best|price_asc|price_desc|new&exact=1&page=` returns the page (`count, next, previous, results`) plus `query, corrected_query, changes, exact, sort, shop_count, categories`. `min_trust` and a Trust sort join in Step 9.
+Search: `GET search/?q=&category=&min_price=&max_price=&vendor=&sort=best|price_asc|price_desc|new&exact=1&page=` returns the page (`count, next, previous, results`) plus `query, corrected_query, changes, exact, sort, shop_count, categories`. Also `min_trust=` (shop Trust Score at least this) and `sort=trust` (shop score first, then relevance).
 Recommend: `GET recommendations/?for=home|product&product=:slug`
 Compare: `GET products/:slug/compare/?budget=&min_ram=&rank=cheapest|balanced|trusted` returns offers with labels, reasons, alternatives; `GET products/match/?title=&category=&specs=` (used when a vendor adds a product)
 Classify: `POST classify/` with `{title, description, price}` returns `{category, confidence, price_ok, range}`
 Cart/Orders: `GET/POST/PATCH/DELETE cart/`, `POST checkout/`, `GET orders/`, `GET orders/:number/`, `POST orders/:number/cancel/`
 Payments: `GET payments/methods/`, `POST payments/khalti/initiate/`, `GET payments/khalti/callback/`, `POST payments/esewa/initiate/`, `GET payments/esewa/callback/`, `GET payments/esewa/failed/:ref/` (initiate takes `{number}` of an already placed checkout)
 Plus: `GET plus/plans/`, `POST plus/start-trial/`, `POST plus/subscribe/` (`{plan, provider}`), `POST plus/cancel/`, `GET plus/me/`. Coupons in the bag: `POST/DELETE cart/coupon/`
-Vendor: `POST vendors/apply/`, `GET vendor/summary/`, `GET/POST vendor/products/`, `PATCH vendor/products/:id/`, `GET vendor/orders/?status=`, `PATCH vendor/orders/:id/status/`, `GET vendor/trust-score/`, `GET vendor-plans/`
+Vendor: `POST vendors/apply/`, `GET vendor/summary/`, `GET/POST vendor/products/`, `PATCH vendor/products/:id/`, `GET vendor/orders/?status=`, `PATCH vendor/orders/:id/status/`, `GET vendor/trust-score/` (score, parts, 12-week trend, tips), `GET vendor-plans/`
 Admin: `GET admin/summary/`, `GET admin/vendors/?status=`, `POST admin/vendors/:id/approve|reject/`, `GET admin/matches/?status=borderline`, `POST admin/matches/:id/confirm|split/`, `GET/PATCH admin/plus-plans/`, `GET/PATCH admin/vendor-plans/`, `GET/POST admin/coupons/`, `GET/PATCH admin/coupons/:id/`, `PATCH admin/plus-plans/:id/`, `GET/PUT admin/categories/:id/spec-template/`, `GET admin/algorithm-results/`, `POST admin/algorithm-results/run/`, `GET admin/flags/`
 
 ## Permissions

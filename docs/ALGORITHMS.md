@@ -15,9 +15,9 @@ Range 0 to 100. Components for vendor v:
 - Bayesian rating: `(C*m + sum_ratings) / (C + n)` with m = marketplace mean rating, C = 10 (prior weight). Scaled `(x-1)/4`.
 - On-time fulfilment: delivered within promised days / delivered orders.
 - Non-cancellation: `1 - vendor_cancelled / total_orders`.
-- Response: `clamp(1 - median_reply_minutes / 60, 0, 1)`.
+- Response: `clamp(1 - median_reply_minutes / 60, 0, 1)`. There is no chat, so a "reply" is the shop's first action on an order (Packed, or cancelling it), timed from when it could act: when the order was placed, or for Khalti/eSewa when the payment was verified.
 `score = 100 * (0.40*rating + 0.30*ontime + 0.15*noncancel + 0.15*response)`
-Bands: >=80 green, 60-79 amber, <60 red. Vendors with fewer than 5 orders show "New shop" and use the marketplace mean for missing parts. Recomputed daily and when an order completes. Store breakdown in `VendorTrust.components` (shown on product page and V6).
+Bands: >=80 green, 60-79 amber, <60 red. Vendors with fewer than 5 orders show "New shop" and use the marketplace mean for missing parts. Orders the system cancelled because online payment never arrived are not counted; customer cancellations count as orders but not as shop cancellations. Recomputed daily and when an order completes. Store breakdown in `VendorTrust.components` (shown on product page and V6).
 **Tests:** shop with one 5-star review does not beat a shop with 100 reviews at 4.8; band boundaries.
 
 ## 3. Typo-tolerant search (`apps/search`)

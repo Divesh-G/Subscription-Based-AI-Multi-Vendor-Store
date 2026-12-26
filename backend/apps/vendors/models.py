@@ -8,6 +8,8 @@ from apps.common.validators import mobile_validator
 
 from .storage import PrivateStorage
 
+RESERVED_SLUGS = {"apply"}  # shop slugs that would clash with other vendors/... URLs
+
 pan_validator = RegexValidator(r"^\d{9}$", "PAN must be exactly 9 digits.")
 
 
@@ -38,6 +40,8 @@ class Vendor(models.Model):
     status = models.CharField(max_length=10, choices=Status.choices, default=Status.PENDING)
     applied_at = models.DateTimeField(auto_now_add=True)
     reviewed_at = models.DateTimeField(null=True, blank=True)
+    trust_score = models.PositiveSmallIntegerField(null=True, blank=True, help_text="Latest Trust Score (apps/trust)")
+    trust_is_new = models.BooleanField(default=True, help_text="Fewer than TRUST_NEW_SHOP_ORDERS orders")
     reviewed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+"
     )
@@ -54,5 +58,7 @@ class Vendor(models.Model):
     def save(self, *args, **kwargs):
         if not self.slug:
             self.slug = unique_slug(Vendor, self.shop_name, exclude_pk=self.pk, fallback="shop")
+            if self.slug in RESERVED_SLUGS:  # would clash with vendors/apply/
+                self.slug = unique_slug(Vendor, f"{self.shop_name} shop", exclude_pk=self.pk, fallback="shop")
         super().save(*args, **kwargs)
 

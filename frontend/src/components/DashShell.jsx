@@ -10,7 +10,7 @@ const NAV = {
     { label: 'Overview', to: '/vendor', end: true },
     { label: 'Products', to: '/vendor/products' },
     { label: 'Orders', to: '/vendor/orders' },
-    { label: 'Trust Score' },
+    { label: 'Trust Score', to: '/vendor/trust-score' },
   ],
   admin: [
     { label: 'Overview' },

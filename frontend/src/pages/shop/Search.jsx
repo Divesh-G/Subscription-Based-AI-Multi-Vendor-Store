@@ -11,7 +11,8 @@ import SiteHeader from '../../components/SiteHeader.jsx';
 import { api } from '../../lib/api.js';
 import useCategories from '../../lib/useCategories.js';
 
-const SORTS = [['best', 'Best match'], ['price_asc', 'Price: low to high'], ['price_desc', 'Price: high to low'], ['new', 'Newest']];
+const SORTS = [['best', 'Best match'], ['trust', 'Trust Score'], ['price_asc', 'Price: low to high'], ['price_desc', 'Price: high to low'], ['new', 'Newest']];
+const TRUST_STEPS = [60, 80, 90];
 const PAGE_SIZE = 24;
 
 function findCategory(tree, slug) {
@@ -72,6 +73,15 @@ function FilterPanel({ data, params, setParams }) {
             {parents.map((p) => [row(p, false), ...cats.filter((c) => c.parent === p.slug).map((c) => row(c, true))])}
           </ul>
         )}
+      </section>
+      <section>
+        <h2 className="eyebrow mb-3 border-b border-line pb-2">Minimum Trust Score</h2>
+        <div className="flex flex-wrap gap-2">
+          {TRUST_STEPS.map((n) => {
+            const on = params.get('min_trust') === String(n);
+            return <button key={n} type="button" className="chip" aria-pressed={on} onClick={() => update({ min_trust: on ? '' : String(n) })}>{n}+</button>;
+          })}
+        </div>
       </section>
       <section>
         <h2 className="eyebrow mb-3 border-b border-line pb-2">Price (Rs.)</h2>

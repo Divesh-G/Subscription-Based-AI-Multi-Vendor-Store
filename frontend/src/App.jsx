@@ -19,6 +19,8 @@ import Dashboard from './pages/vendor/Dashboard.jsx';
 import Orders from './pages/vendor/Orders.jsx';
 import ProductForm from './pages/vendor/ProductForm.jsx';
 import Products from './pages/vendor/Products.jsx';
+import Storefront from './pages/shop/Storefront.jsx';
+import TrustScore from './pages/vendor/TrustScore.jsx';
 
 const customer = (page) => <RequireRole role="customer">{page}</RequireRole>;
 const vendor = (page) => <RequireRole role="vendor" activeShop>{page}</RequireRole>;
@@ -40,6 +42,7 @@ export default function App() {
           <Route path="/orders/:number" element={customer(<Order />)} />
           <Route path="/account" element={customer(<Account />)} />
           <Route path="/plus" element={<Plus />} />
+          <Route path="/vendors/:slug" element={<Storefront />} />
 
           <Route path="/vendor/apply" element={<RequireRole role="vendor"><Apply /></RequireRole>} />
           <Route path="/vendor" element={vendor(<Dashboard />)} />
@@ -47,6 +50,7 @@ export default function App() {
           <Route path="/vendor/products/new" element={vendor(<ProductForm />)} />
           <Route path="/vendor/products/:id/edit" element={vendor(<ProductForm />)} />
           <Route path="/vendor/orders" element={vendor(<Orders />)} />
+          <Route path="/vendor/trust-score" element={vendor(<TrustScore />)} />
 
           <Route path="/admin" element={<Navigate to="/admin/vendors" replace />} />
           <Route path="/admin/vendors" element={admin(<Vendors />)} />

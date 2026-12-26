@@ -26,6 +26,11 @@ def filtered(params):
                 raise serializers.ValidationError({param: "Must be a number."})
     if params.get("vendor"):
         qs = qs.filter(vendor__slug=params["vendor"])
+    if params.get("min_trust"):
+        try:
+            qs = qs.filter(vendor__trust_score__gte=int(params["min_trust"]))
+        except ValueError:
+            raise serializers.ValidationError({"min_trust": "Must be a whole number."})
     return qs
 
 
@@ -46,17 +51,22 @@ def category_counts(qs):
 
 
 def ordered_ids(qs, scores, sort):
-    """Best match: score, then rating, then newest. Other sorts: price or newest, as on the catalog."""
+    """best: relevance, then rating, then newest.  trust: shop Trust Score first, then relevance.
+    price_asc / price_desc / new: as on the catalog."""
     if scores is not None:
         qs = qs.filter(id__in=scores)
-    if sort in SORTS or scores is None:
+    if sort in SORTS or (scores is None and sort != "trust"):
         return list(qs.order_by(SORTS.get(sort, "-created_at"), "-id").values_list("id", flat=True))
-    rows = qs.values_list("id", "rating_avg", "created_at")
-    return [r[0] for r in sorted(rows, key=lambda r: (-scores[r[0]], -r[1], -r[2].timestamp(), -r[0]))]
+    scores = scores or {}
+    rows = qs.values_list("id", "rating_avg", "created_at", "vendor__trust_score")
+    relevance = lambda r: (-scores.get(r[0], 0), -r[1], -r[2].timestamp(), -r[0])  # noqa: E731
+    if sort == "trust":
+        return [r[0] for r in sorted(rows, key=lambda r: (-(r[3] if r[3] is not None else -1), *relevance(r)))]
+    return [r[0] for r in sorted(rows, key=relevance)]
 
 
 class SearchView(APIView):
-    """GET search/?q=&category=&min_price=&max_price=&vendor=&sort=best|new|price_asc|price_desc&exact=1&page=
+    """GET search/?q=&category=&min_price=&max_price=&vendor=&min_trust=&sort=best|trust|new|price_asc|price_desc&exact=1&page=
 
     Returns the usual page (count, next, previous, results) plus query, corrected_query,
     changes [[typed, used]], exact, shop_count and categories (counts before the category filter).

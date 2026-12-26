@@ -16,3 +16,12 @@ SEARCH_MAX_EDITS_LONG = 2    # longer words 2 edits.
 SEARCH_MIN_PREFIX = 3        # "sam" finds "samsung" while typing; shorter prefixes do not count
 SEARCH_EVAL_TYPO_QUERIES = 80   # evaluation: typo queries made from catalog words (seeded, reproducible)
 SEARCH_EVAL_SEED = 42
+
+# ---- Algorithm 2: Vendor Trust Score (apps/trust) ----
+TRUST_WEIGHTS = {"rating": 0.40, "ontime": 0.30, "noncancel": 0.15, "response": 0.15}
+TRUST_PRIOR_WEIGHT = 10          # C in the Bayesian rating: worth 10 reviews at the marketplace mean
+TRUST_RESPONSE_TARGET_MINUTES = 60   # replying (packing or cancelling) this slowly or slower scores 0
+TRUST_NEW_SHOP_ORDERS = 5        # fewer orders than this shows "New shop"
+TRUST_BANDS = (80, 60)           # >= 80 good (green), 60-79 warn (amber), below bad (red)
+# Used only while the whole marketplace has no data for a part (a brand-new site).
+TRUST_START_VALUES = {"rating_mean": 4.0, "ontime": 0.9, "noncancel": 0.95, "response": 0.5}

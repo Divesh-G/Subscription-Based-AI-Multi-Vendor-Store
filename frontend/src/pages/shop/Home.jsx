@@ -9,6 +9,7 @@ import { ProductRail } from '../../components/ProductCard.jsx';
 import SiteFooter from '../../components/SiteFooter.jsx';
 import SiteHeader from '../../components/SiteHeader.jsx';
 import { api } from '../../lib/api.js';
+import { TrustBadge } from '../../components/Trust.jsx';
 
 // Mosaic layout by top-level slug (grid areas, prototype "Browse the aisles").
 const AREAS = { fashion: 'fa', electronics: 'el', home: 'ho', beauty: 'be', groceries: 'gr', sports: 'sp', accessories: 'ac', other: 'ot' };
@@ -124,11 +125,11 @@ export default function Home() {
                   <li key={s.slug} className="grid items-center gap-4 border-b border-line py-5 sm:grid-cols-[52px_1.1fr_1.4fr_auto]">
                     <span className="grid h-[52px] w-[52px] place-items-center bg-forest font-serif text-[22px] italic text-ivory">{s.shop_name.slice(0, 2)}</span>
                     <div>
-                      <p className="font-serif text-[24px] leading-none">{s.shop_name}</p>
+                      <p className="flex items-center gap-3 font-serif text-[24px] leading-none">{s.shop_name} <TrustBadge trust={s.trust} label={false} size="sm" /></p>
                       <p className="mt-1.5 text-[10.5px] font-extrabold uppercase tracking-[.12em] text-mute">{s.category} · {s.product_count} product{s.product_count === 1 ? '' : 's'}</p>
                     </div>
                     <p className="line-clamp-3 text-[13.5px] text-[#3b4239]">{s.about}</p>
-                    <ArrowLink to={`/search?vendor=${s.slug}`}>Visit store</ArrowLink>
+                    <ArrowLink to={`/vendors/${s.slug}`}>Visit store</ArrowLink>
                   </li>
                 ))}
               </ul>

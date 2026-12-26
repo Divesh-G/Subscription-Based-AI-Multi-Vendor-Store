@@ -1,6 +1,5 @@
 /**
- * V2 Vendor dashboard (/vendor): stat strip, orders to pack (Plus first), low stock.
- * The Trust Score panel comes in Step 9.
+ * V2 Vendor dashboard (/vendor): stat strip, orders to pack (Plus first), Trust Score summary, low stock.
  */
 import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
@@ -10,6 +9,7 @@ import Note from '../../components/Note.jsx';
 import StatusChip from '../../components/StatusChip.jsx';
 import { api } from '../../lib/api.js';
 import { rs } from '../../lib/format.js';
+import { BigScore, TrustBars } from '../../components/Trust.jsx';
 
 function greeting() {
   const h = new Date().getHours();
@@ -82,7 +82,19 @@ export default function Dashboard() {
           )}
           <p className="mt-3 text-[13px] text-mute">Plus orders are listed first and should be packed first.</p>
         </section>
-        <section aria-label="Stock">
+        <section aria-label="Trust Score and stock" className="grid gap-5">
+          {data?.trust && (
+            <div className="border border-line bg-white p-5">
+              <div className="mb-4 flex items-end justify-between">
+                <h2 className="eyebrow">Trust Score{data.trust.is_new && ' · New shop'}</h2>
+                <Link to="/vendor/trust-score" className="text-[14px] font-bold underline underline-offset-4">Details</Link>
+              </div>
+              <div className="flex items-center gap-5">
+                <BigScore trust={data.trust} />
+                <div className="min-w-0 flex-1"><TrustBars components={data.trust.components} /></div>
+              </div>
+            </div>
+          )}
           {data?.low_stock.length > 0 ? (
             <Note title="Low stock">
               {data.low_stock.map((p) => (

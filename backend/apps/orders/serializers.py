@@ -3,6 +3,7 @@ from rest_framework import serializers
 
 from apps.accounts.nepal import address_errors
 from apps.common.validators import mobile_validator
+from apps.trust.badge import brief
 
 from . import status as st
 from .models import Checkout, Coupon, Order
@@ -23,7 +24,7 @@ def cart_payload(priced):
     shops = []
     for shop in priced["shops"]:
         shops.append({
-            "vendor": {"shop_name": shop["vendor"].shop_name, "slug": shop["vendor"].slug},
+            "vendor": brief(shop["vendor"]),
             "items": [{
                 "id": i.id, "qty": i.qty, "options": i.options,
                 "unit_price": money(i.product.price), "line_total": money(i.product.price * i.qty),
@@ -117,7 +118,7 @@ class ShopOrderSerializer(serializers.ModelSerializer):
         ]
 
     def get_vendor(self, o):
-        return {"shop_name": o.vendor.shop_name, "slug": o.vendor.slug}
+        return brief(o.vendor)
 
     def get_can_cancel(self, o):
         return st.CANCELLED in st.allowed_next(o.status, "customer")

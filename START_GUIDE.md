@@ -97,7 +97,7 @@ Run the tests:
 ```powershell
 pytest
 ```
-Expected result: `279 passed` (about 25 seconds).
+Expected result: `308 passed` (about 25 seconds).
 
 ### 2.4 Frontend setup
 Open a second terminal:
@@ -156,6 +156,12 @@ The two API pages are DRF's built-in forms. Scroll down, fill in the JSON or the
 - The weights and the typo limits are in `backend\config\settings\algo.py`.
 - Measure it: `python manage.py run_evaluations --only search` stores hit-rate@10 against the old plain match (ILIKE) as an EvalRun row. It needs products, so run it after the sample data is seeded (Step 13). Add `--no-save` to only print the numbers.
 
+### Trust Score (algorithm 2)
+- Every approved shop gets a Trust Score from 0 to 100: rating (40%), on-time delivery (30%), not cancelling (15%) and reply speed (15%). Customers see it next to the shop on product pages, in the bag, on the home page and on the shop page `/vendors/<shop-slug>`. Search can filter by it (60+, 80+, 90+) and sort by it.
+- Vendors see the details and tips at **Trust Score** in their dashboard.
+- The score updates by itself when an order or review changes. Once a day, also run `python manage.py refresh_trust`, because the marketplace averages move for every shop.
+- Weights and limits are in `backend\config\settings\algo.py`.
+
 ### Stop everything
 Press `Ctrl + C` in each terminal. PostgreSQL can keep running.
 
@@ -193,6 +199,7 @@ pip install -r requirements-dev.txt   # in case a package was added
 python manage.py migrate              # in case a model changed
 python manage.py seed_catalog         # in case new starting categories were added
 python manage.py seed_plus            # in case Plus plans are missing (never overwrites prices)
+python manage.py refresh_trust        # recompute every shop's Trust Score
 pytest
 
 cd ..\frontend

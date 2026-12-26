@@ -99,7 +99,7 @@ Invoke-RestMethod -Uri http://localhost:8000/api/auth/check/admin/ -Headers $h  
 | GET | `auth/check/admin\|vendor\|customer/` | that role | test endpoints for the role guards (200 / 403) |
 | GET | `vendors/apply/` | vendor | form options (categories), own application, `can_apply` |
 | POST | `vendors/apply/` | vendor | multipart: `shop_name, main_category, about, pan_no, contact_mobile, logo?, registration_doc`; becomes `pending` |
-| GET | `vendor/summary/` | approved vendor | V2: `stats` (sales this month, orders to pack, Plus to pack, live products) and `low_stock` |
+| GET | `vendor/summary/` | approved vendor | V2: `stats` (sales this month, orders to pack, Plus to pack, live products), `low_stock` and `trust` |
 | GET | `admin/vendors/?status=pending\|active\|rejected` | admin | A2 table + `counts` per status |
 | GET | `admin/vendors/:id/` | admin | application detail |
 | GET | `admin/vendors/:id/document/` | admin | private registration document |
@@ -121,7 +121,9 @@ Invoke-RestMethod -Uri http://localhost:8000/api/auth/check/admin/ -Headers $h  
 | POST | `products/:slug/reviews/` | customer | `{rating 1..5, text?}`; only after the shop order with this product is Delivered; one per product (403 / 400 otherwise) |
 | PATCH/DELETE | `reviews/:id/` | author | edit or remove own review; the product average is recomputed |
 | PATCH | `admin/reviews/:id/` | admin | `{is_hidden}`; hidden reviews are kept but not shown or counted |
-| GET | `search/?q=&category=&min_price=&max_price=&vendor=&sort=&exact=1&page=` | anyone | C2, algorithm 3: `corrected_query` and `changes` for "Did you mean", `exact=1` searches the words as typed; `sort` best (default with q) / price_asc / price_desc / new; `categories` counts and `shop_count` for the filter panel |
+| GET | `vendors/:slug/` | anyone | C11 shop page: about, product count, review average, `trust` (score, band, is_new, parts) |
+| GET | `vendor/trust-score/` | approved vendor | V6: score, band, parts (`value` 0..1, `shown`, `weight`, `from_market`), 12-week `trend`, `tips` |
+| GET | `search/?q=&category=&min_price=&max_price=&vendor=&min_trust=&sort=&exact=1&page=` | anyone | C2, algorithm 3: `corrected_query` and `changes` for "Did you mean", `exact=1` searches the words as typed; `sort` best (default with q) / trust / price_asc / price_desc / new; `min_trust` 0..100; `categories` counts and `shop_count` for the filter panel |
 | POST/DELETE | `cart/coupon/` | customer | `{code}`: apply (checked now and again at checkout) or remove; the bag shows `discount`, per-shop shares and `coupon.error` if it stops applying |
 | GET | `plus/plans/` | anyone | plans on offer (prices from the database) |
 | GET | `plus/me/` | customer | `is_member`, `status` (free / trial / active / cancelled), `period_end`, `days_left`, `can_start_trial` |
@@ -167,6 +169,8 @@ backend/
                             score (pure Python); services.py = index from the catalog; Synonym, IndexVersion;
                             evaluate.py = typo queries and hit-rate@10 versus ILIKE
   apps/evaluation/          EvalRun; runners.py; run_evaluations command
+  apps/trust/               ALGORITHM 2. core.py = Bayesian rating, parts, score, bands (pure Python);
+                            services.py = counts from orders and reviews; badge.py; signals.py; refresh_trust command
   private_media/            registration documents, never served publicly (not in Git)
   apps/<others>/            empty for now, filled in by docs/BUILD_ORDER.md
   seed/                     seed_demo command (Step 13)
