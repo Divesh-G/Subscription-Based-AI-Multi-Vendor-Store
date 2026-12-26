@@ -97,7 +97,7 @@ Run the tests:
 ```powershell
 pytest
 ```
-Expected result: `331 passed` (about 25 seconds).
+Expected result: `358 passed` (about 25 seconds).
 
 ### 2.4 Frontend setup
 Open a second terminal:
@@ -166,6 +166,12 @@ The two API pages are DRF's built-in forms. Scroll down, fill in the JSON or the
 - The home page shows **Picked for you** to logged-in customers and **Popular now** to visitors. Product pages show **You may also like**.
 - It learns from what customers do: viewing a product (logged in), adding it to the bag, ordering it and rating it. Nothing to run by hand: the model refreshes itself every 30 minutes, and each customer's own actions count at once.
 - Measure it: `python manage.py run_evaluations --only recommend` stores Precision@5, Precision@10 and RMSE for popularity, CF only, TF-IDF only and the hybrid. It needs the demo data (Step 13) for meaningful numbers.
+
+### Compare sellers (algorithm 4)
+- When a vendor publishes a listing, it is matched against other shops' listings by its specifications (brand, model, RAM, storage...) and title. At 85% or more it joins the same product group; 60 to 85% goes to the admin at **Match review**; below 60% it stays separate. While adding a product, the vendor sees "Looks like an existing product" and can copy its specifications.
+- On a product sold by more than one shop, customers see **Compare sellers**. That page ranks the offers by price, Trust Score, rating, delivery and the needs they pick (budget, minimum RAM), explains the best pick in one sentence and lists similar products. Shops below Trust Score 60 are shown but never the best pick.
+- Thresholds, weights and the two matching rules are in `backend\config\settings\algo.py`.
+- Measure it: `python manage.py run_evaluations --only compare` (matching accuracy with and without the rules, best pick versus cheapest).
 
 ### Stop everything
 Press `Ctrl + C` in each terminal. PostgreSQL can keep running.

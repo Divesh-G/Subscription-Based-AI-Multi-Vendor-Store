@@ -1,5 +1,5 @@
 """One runner per algorithm. Each returns (metrics, params); run() stores them as an EvalRun.
-Steps 11 and 12 add compare and classify here."""
+Step 12 adds classify here."""
 from .models import EvalRun
 
 
@@ -13,7 +13,12 @@ def recommend_runner():
     return run()
 
 
-RUNNERS = {"search": search_runner, "recommend": recommend_runner}
+def compare_runner():
+    from apps.compare.evaluate import run
+    return run()
+
+
+RUNNERS = {"search": search_runner, "recommend": recommend_runner, "compare": compare_runner}
 
 
 def run(name, save=True):

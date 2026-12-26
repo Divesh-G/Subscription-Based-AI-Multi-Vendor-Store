@@ -15,7 +15,7 @@ const NAV = {
   admin: [
     { label: 'Overview' },
     { label: 'Vendors', to: '/admin/vendors' },
-    { label: 'Match review' },
+    { label: 'Match review', to: '/admin/matches' },
     { label: 'Plans and coupons', to: '/admin/plans' },
     { label: 'Category specs', to: '/admin/categories' },
   ],

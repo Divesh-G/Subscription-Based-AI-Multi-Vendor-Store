@@ -7,6 +7,7 @@ import time
 from django.conf import settings
 from django.utils import timezone
 
+from apps.catalog.models import Product
 from apps.catalog.views import public_products
 from apps.search.core import tokens
 
@@ -106,6 +107,14 @@ def for_user(user, k=None):
     return ("hybrid" if alpha else "content"), fill(ranked, m, k, exclude)
 
 
+def same_product(product):
+    """Other shops' listings of this exact product (same match group): they belong on the
+    compare page, not in "You may also like"."""
+    if not product.group_id:
+        return set()
+    return set(Product.objects.filter(group_id=product.group_id).values_list("id", flat=True))
+
+
 def for_product(product, user=None, k=None):
     """"You may also like" on a product page: products similar to this one.
     score(j) = alpha * cf_sim(i, j) + (1 - alpha) * content_sim(i, j); alpha = 0 when fewer than
@@ -115,7 +124,7 @@ def for_product(product, user=None, k=None):
     if product.id not in m["vectors"]:
         reset()
         m = model()
-    exclude = {product.id} | (bought(user) if user and user.is_authenticated else set())
+    exclude = {product.id} | same_product(product) | (bought(user) if user and user.is_authenticated else set())
     users = sum(1 for items in m["R"].values() if product.id in items)
     alpha = core.alpha_for(users, settings.RECOMMEND_ALPHA, settings.RECOMMEND_MIN_INTERACTIONS)
     candidates = m["candidates"] - exclude

@@ -20,6 +20,8 @@ import Orders from './pages/vendor/Orders.jsx';
 import ProductForm from './pages/vendor/ProductForm.jsx';
 import Products from './pages/vendor/Products.jsx';
 import Storefront from './pages/shop/Storefront.jsx';
+import Compare from './pages/shop/Compare.jsx';
+import Matches from './pages/admin/Matches.jsx';
 import TrustScore from './pages/vendor/TrustScore.jsx';
 
 const customer = (page) => <RequireRole role="customer">{page}</RequireRole>;
@@ -34,6 +36,7 @@ export default function App() {
           <Route path="/" element={<Home />} />
           <Route path="/search" element={<Search />} />
           <Route path="/products/:slug" element={<Product />} />
+          <Route path="/products/:slug/compare" element={<Compare />} />
           <Route path="/login" element={<Login />} />
           <Route path="/signup" element={<Login />} />
 
@@ -56,6 +59,7 @@ export default function App() {
           <Route path="/admin/vendors" element={admin(<Vendors />)} />
           <Route path="/admin/categories" element={admin(<CategorySpecs />)} />
           <Route path="/admin/plans" element={admin(<Plans />)} />
+          <Route path="/admin/matches" element={admin(<Matches />)} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

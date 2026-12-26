@@ -1,7 +1,7 @@
 /**
  * C3 Product detail: gallery, price, variants, specs, description, reviews (Step 6).
  * Trust Score of the shop (badge + "Why this shop is trusted"), "You may also like" (recommender);
- * the compare band comes in Step 11. Logged-in customers send their token so the view is recorded.
+ * the compare band (when other shops sell the same item, Step 11). Logged-in customers send their token so the view is recorded.
  */
 import { useEffect, useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router-dom';
@@ -155,6 +155,15 @@ export default function Product() {
             )}
           </div>
         </div>
+        {p.offers?.count > 1 && (
+          <div className="mt-12 flex flex-wrap items-center justify-between gap-4 border border-forest bg-forest p-5 text-ivory">
+            <p className="text-[14.5px]">
+              <b className="mr-3 text-[11px] font-extrabold uppercase tracking-[.1em] text-terra-lt">Compare</b>
+              <b className="text-[16px]">{p.offers.count} shops sell this, from {rs(p.offers.min_price)}.</b> See which offer is best for you, and why.
+            </p>
+            <Link to={`/products/${p.slug}/compare`} className="btn btn-solid btn-sm">Compare sellers</Link>
+          </div>
+        )}
         <Reviews slug={p.slug} onChange={refreshRating} />
         {similar.length > 0 && (
           <section className="mt-16 border-t border-line pt-10" aria-labelledby="similar">

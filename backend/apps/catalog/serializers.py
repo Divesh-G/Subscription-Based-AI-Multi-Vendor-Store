@@ -91,9 +91,18 @@ class ProductDetailSerializer(ProductCardSerializer):
     specs = serializers.SerializerMethodField()
     variants = serializers.SerializerMethodField()
     vendor_trust = serializers.SerializerMethodField()
+    offers = serializers.SerializerMethodField()
 
     class Meta(ProductCardSerializer.Meta):
-        fields = ProductCardSerializer.Meta.fields + ["description", "stock", "images", "specs", "variants", "vendor_trust"]
+        fields = ProductCardSerializer.Meta.fields + ["description", "stock", "images", "specs", "variants", "vendor_trust", "offers"]
+
+    def get_offers(self, obj):
+        """C3 compare band: how many shops sell this item and the lowest price."""
+        if not obj.group_id:
+            return {"count": 1, "min_price": obj.price}
+        from apps.catalog.views import public_products
+        prices = list(public_products().filter(group_id=obj.group_id).values_list("price", flat=True))
+        return {"count": len(prices), "min_price": min(prices) if prices else obj.price}
 
     def get_vendor_trust(self, obj):
         """C3 "Why this shop is trusted": the score and its parts."""
@@ -201,14 +210,19 @@ class ProductWriteSerializer(serializers.ModelSerializer):
         variants = validated_data.pop("variants", [])
         product = Product.objects.create(vendor=self.context["vendor"], **validated_data)
         self._set_variants(product, variants)
+        from apps.compare.services import after_save
+        after_save(product, None)  # offer matching (algorithm 4)
         return product
 
     @transaction.atomic
     def update(self, instance, validated_data):
         variants = validated_data.pop("variants", None)
+        changed = [k for k, v in validated_data.items() if getattr(instance, k) != v]
         product = super().update(instance, validated_data)
         if variants is not None:
             self._set_variants(product, variants)
+        from apps.compare.services import after_save
+        after_save(product, changed)  # re-match only if title, specs, category or status changed
         return product
 
     @staticmethod

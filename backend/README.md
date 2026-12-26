@@ -145,6 +145,10 @@ Invoke-RestMethod -Uri http://localhost:8000/api/auth/check/admin/ -Headers $h  
 | GET | `payments/khalti/callback/?pidx=` | gateway redirect | checks with Khalti lookup (status and amount), then redirects to `/orders/:number?payment=paid\|failed\|pending` |
 | GET | `payments/esewa/callback/?data=` | gateway redirect | checks the HMAC signature, uuid and amount, then redirects the same way |
 | GET | `payments/esewa/failed/:ref/` | gateway redirect | asks the eSewa status API; otherwise the attempt is failed and the customer can retry |
+| GET | `products/:slug/compare/?budget=&min_ram=&rank=cheapest\|balanced\|trusted` | anyone | C4, algorithm 4: offers of the product group with scores and labels, `best_pick`, `reason`, `alternatives` |
+| GET | `vendor/products/match/?category=&title=&specs=&exclude=` | approved vendor | V4 match prompt: best existing listing, decision, per-attribute parts |
+| GET | `admin/matches/?status=borderline\|auto\|confirmed\|rejected` | admin | A3 pairs with breakdown and `counts` |
+| POST | `admin/matches/:id/confirm/`, `admin/matches/:id/split/` | admin | group the pair, or keep (or make) them separate |
 | PATCH | `vendor/orders/:id/status/` | approved vendor | `{status}`; rules in `apps/orders/status.py` (placed→packed→shipped→delivered, placed→cancelled) |
 
 ## Layout
@@ -173,6 +177,9 @@ backend/
   apps/recommend/           ALGORITHM 1. core.py = implicit scores, cosine, item-based CF, TF-IDF, blend
                             (plain Python, sparse dicts); services.py = model cache and rails; Interaction;
                             signals.py records bag, order and rating; evaluate.py = Precision@K and RMSE
+  apps/compare/             ALGORITHM 4. core.py = match score with the two rules, best pick, alternatives
+                            (pure Python); services.py = grouping on save, admin decisions, compare page;
+                            MatchCandidate; evaluate.py = matching accuracy and best pick versus cheapest
   apps/trust/               ALGORITHM 2. core.py = Bayesian rating, parts, score, bands (pure Python);
                             services.py = counts from orders and reviews; badge.py; signals.py; refresh_trust command
   private_media/            registration documents, never served publicly (not in Git)

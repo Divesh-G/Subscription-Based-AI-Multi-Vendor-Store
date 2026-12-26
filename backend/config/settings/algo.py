@@ -36,3 +36,20 @@ RECOMMEND_RAIL_SIZE = 8          # products in a "Picked for you" / "You may als
 RECOMMEND_REBUILD_MINUTES = 30   # the similarity model is rebuilt in memory at most this often
 RECOMMEND_EVAL_HOLDOUT = 0.2     # evaluation: each user's last 20% of interactions are hidden
 RECOMMEND_EVAL_K = (5, 10)
+
+# ---- Algorithm 4: offer matching, best pick, alternatives (apps/compare) ----
+MATCH_ATTRIBUTE_SHARE = 0.90     # spec-field weights are normalised to add up to this ...
+MATCH_TITLE_SHARE = 0.10         # ... and the TF-IDF title cosine gets the rest
+MATCH_AUTO = 0.85                # at or above: same product, joins the group automatically
+MATCH_REVIEW = 0.60              # 0.60 to 0.85: an admin decides (A3); below: different products
+# Two rules added after measuring (Step 11 evaluation: 62% -> 93% accuracy on labelled pairs):
+MATCH_DIGITS_MUST_MATCH = True   # 'Galaxy A15' vs 'Galaxy A25': numbers in a text field must be equal, else 0
+MATCH_REQUIRED_NUMBERS_EXACT = True  # a required number (RAM, storage) that differs = different product
+BEST_PICK_WEIGHTS = {
+    "balanced": {"price": 0.30, "trust": 0.25, "rating": 0.15, "delivery": 0.10, "fit": 0.20},
+    "cheapest": {"price": 0.60, "trust": 0.10, "rating": 0.10, "delivery": 0.10, "fit": 0.10},
+    "trusted":  {"price": 0.125, "trust": 0.50, "rating": 0.125, "delivery": 0.125, "fit": 0.125},
+}
+BEST_PICK_MIN_TRUST = 60         # below: shown, marked "Not eligible for best pick", never chosen
+ALTERNATIVES_COUNT = 3
+MATCH_EVAL_SEED = 11

@@ -2,7 +2,7 @@
  * V4 Add / edit product (/vendor/products/new, /vendor/products/:id/edit).
  * Spec fields come from the category's spec template. Saving: 1) save details
  * (always as draft for new products), 2) upload new photos, 3) set the status.
- * Category suggestion, price check (Step 12) and match prompt (Step 11) come later.
+ * Match prompt (Step 11) is MatchPrompt below; category suggestion and price check come in Step 12.
  */
 import { useEffect, useMemo, useState } from 'react';
 import { useNavigate, useParams } from 'react-router-dom';
@@ -48,6 +48,25 @@ export default function ProductForm() {
     if (!f.category) return setTemplate([]);
     api(`/categories/${f.category}/spec-template/`, { auth: false }).then((t) => setTemplate(t.fields)).catch(() => setTemplate([]));
   }, [f.category]);
+
+  // V4 MatchPrompt (algorithm 4): is another shop already selling this item?
+  const [match, setMatch] = useState(null);
+  useEffect(() => {
+    const hasKey = ['brand', 'model'].some((k) => String(specs[k] || '').trim());
+    if (!f.category || f.title.trim().length < 3 || !hasKey) return setMatch(null);
+    const t = setTimeout(() => {
+      const q = new URLSearchParams({ category: f.category, title: f.title, specs: JSON.stringify(specs) });
+      if (id) q.set('exclude', id);
+      api(`/vendor/products/match/?${q}`).then((d) => setMatch(d.match)).catch(() => setMatch(null));
+    }, 600);
+    return () => clearTimeout(t);
+  }, [f.category, f.title, specs, id]);
+
+  function copyMatchSpecs() {
+    const keys = new Set(template.filter((x) => x.type !== 'variant').map((x) => x.key));
+    const copied = Object.fromEntries(Object.entries(match.product.specs).filter(([k]) => keys.has(k)).map(([k, v]) => [k, String(v)]));
+    setSpecs({ ...specs, ...copied });
+  }
 
   const specFields = template.filter((x) => x.type !== 'variant');
   const variantFields = template.filter((x) => x.type === 'variant');
@@ -200,7 +219,30 @@ export default function ProductForm() {
             {id && <button type="button" onClick={remove} className="mt-6 text-[14px] font-bold text-bad underline underline-offset-4">Delete product</button>}
           </div>
 
-          <aside className="box">
+          <aside className="grid content-start gap-5">
+          {match && (
+            <section className="box" aria-live="polite" aria-labelledby="match-title">
+              <h2 id="match-title" className="box-title">{match.decision === 'auto' ? 'Looks like an existing product' : 'Might be an existing product'}</h2>
+              <p className="mb-3 text-[14.5px]">
+                <b>{match.product.title}</b> is already sold by {match.shops} other shop{match.shops === 1 ? '' : 's'}. Match: <b>{Math.round(match.score * 100)}%</b>
+              </p>
+              <ul>
+                {match.parts.filter((x) => x.key !== 'title').map((x) => (
+                  <li key={x.key} className="flex justify-between gap-2.5 border-b border-line py-[7px] text-[14px]">
+                    {x.label}
+                    <span className={`font-bold ${x.similarity === 1 ? 'text-good' : 'text-warn'}`}>{x.similarity === 1 ? 'same' : x.a == null || x.b == null || x.a === '' ? 'missing' : 'differs'}</span>
+                  </li>
+                ))}
+              </ul>
+              <p className="mt-3 text-[13px] text-mute">
+                {match.decision === 'auto'
+                  ? 'When you publish, your listing joins it, so customers can compare your offer with the others.'
+                  : 'After you publish, an admin checks whether it is the same product. Using the same details helps.'}
+              </p>
+              <button type="button" className="btn btn-solid btn-sm mt-3 w-full" onClick={copyMatchSpecs}>Use its specifications</button>
+            </section>
+          )}
+          <div className="box">
             <h2 className="box-title">Before you publish</h2>
             <ul>
               {checks.map(([label, ok]) => (
@@ -210,6 +252,7 @@ export default function ProductForm() {
               ))}
             </ul>
             <p className="mt-4 text-[13px] text-mute">Drafts are only visible to you. Published products appear in search and on your shop.</p>
+          </div>
           </aside>
         </div>
       </form>
