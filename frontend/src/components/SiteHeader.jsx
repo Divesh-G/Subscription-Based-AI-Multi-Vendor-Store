@@ -25,7 +25,7 @@ export default function SiteHeader() {
         <Logo tagline />
         <form role="search" onSubmit={search} className="order-3 flex w-full md:order-none md:w-auto md:flex-1">
           <label htmlFor="site-search" className="sr-only">Search products, shops and categories</label>
-          <input id="site-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products, shops and categories" className="inp rounded-r-none border-forest" />
+          <input id="site-search" type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search products and shops" className="inp rounded-r-none border-forest" />
           <button type="submit" className="btn btn-dark btn-sm rounded-l-none px-5">Search</button>
         </form>
         <nav aria-label="Account" className="ml-auto flex items-center gap-3 text-[14.5px] font-semibold md:ml-0">

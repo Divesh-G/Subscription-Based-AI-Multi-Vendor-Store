@@ -18,7 +18,7 @@ function PlusCard({ plus }) {
     return (
       <aside className="box" aria-label="Plus">
         <p className="box-title">Plus</p>
-        <p className="text-[14px]">Free delivery on every order{plus.can_start_trial ? ', free for the first days.' : '.'}</p>
+        <p className="text-[14px]">Free delivery on every order{plus.can_start_trial ? ', and you can try it free first.' : '.'}</p>
         <Link to="/plus" className="btn btn-ghost btn-sm mt-4">{plus.can_start_trial ? 'Try Plus free' : 'Join Plus'}</Link>
       </aside>
     );

@@ -25,7 +25,7 @@ const NAV = {
 export default function DashShell({ role, children }) {
   const { user, logout } = useAuth();
   return (
-    <div className="grid min-h-screen lg:grid-cols-[228px_minmax(0,1fr)]">
+    <div className="grid min-h-screen grid-cols-[minmax(0,1fr)] grid-rows-[auto_1fr] lg:grid-cols-[228px_minmax(0,1fr)] lg:grid-rows-1">
       <aside className="flex flex-col bg-forest py-[22px] text-ivory">
         <div className="px-[22px] pb-[22px]">
           <span className="block font-serif text-[28px] leading-none">SBMVS</span>
@@ -55,9 +55,9 @@ export default function DashShell({ role, children }) {
             ),
           )}
         </nav>
-        <div className="mt-auto hidden border-t border-moss px-[22px] pt-4 text-[13px] text-[#b9b6a9] lg:block">
+        <div className="mt-auto flex items-center justify-between gap-3 border-t border-moss px-[22px] pt-3 text-[13px] text-[#b9b6a9] lg:block lg:pt-4">
           <p className="truncate">{user?.email}</p>
-          <button type="button" onClick={logout} className="mt-2 font-bold text-ivory underline underline-offset-4">Log out</button>
+          <button type="button" onClick={logout} className="min-h-[44px] font-bold text-ivory underline underline-offset-4 lg:mt-2 lg:min-h-0">Log out</button>
         </div>
       </aside>
       <main className="min-w-0 bg-ivory px-[clamp(18px,3vw,40px)] pb-[50px] pt-7">{children}</main>

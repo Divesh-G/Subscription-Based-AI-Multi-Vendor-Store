@@ -2,10 +2,12 @@
  * Star rating display and picker. Stars are forest, not terracotta (terracotta is only for actions).
  * The picker is a radio group, so it works with the keyboard and screen readers.
  */
+import { useId } from 'react';
+
 const PATH = 'M10 1.5l2.6 5.4 5.9.8-4.3 4.1 1 5.8L10 14.8l-5.2 2.8 1-5.8L1.5 7.7l5.9-.8z';
 
 function Star({ fill = 1, size = 16 }) {
-  const id = `s${Math.round(fill * 100)}`;
+  const id = `star${useId().replace(/:/g, '')}`; // unique per star: ids must not repeat on a page
   return (
     <svg width={size} height={size} viewBox="0 0 20 20" aria-hidden="true" className="shrink-0">
       <defs>

@@ -104,7 +104,7 @@ export default function Dashboard() {
               ))}
             </Note>
           ) : data && (
-            <p className="text-[14px] text-mute">All live products have more than 5 in stock.</p>
+            <p className="text-[14px] text-mute">{s?.active_products ? 'All live products have more than 5 in stock.' : 'No live products yet.'}</p>
           )}
         </section>
       </div>

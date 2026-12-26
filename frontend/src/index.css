@@ -5,6 +5,16 @@
 @tailwind utilities;
 
 @layer base {
+  /* A grid item may shrink below its content, so a wide table scrolls in its own box
+     instead of making the whole page wider than a phone screen. */
+  .grid > * {
+    min-width: 0;
+  }
+  /* Screen-reader-only labels are absolutely positioned; without this they escape a scroll box
+     (their containing block would be the page) and widen the page on phones. */
+  .overflow-x-auto {
+    position: relative;
+  }
   :focus-visible {
     outline: 2px solid var(--forest);
     outline-offset: 2px;

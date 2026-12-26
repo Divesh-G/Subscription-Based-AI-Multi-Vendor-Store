@@ -18,7 +18,7 @@ export default function Login() {
   if (!loading && user) return <Navigate to={params.get('next') || homeFor(user)} replace />;
 
   return (
-    <div className="grid min-h-screen md:grid-cols-[1fr_1.1fr]">
+    <main className="grid min-h-screen md:grid-cols-[1fr_1.1fr]">
       <section className="flex flex-col justify-between gap-16 bg-forest px-[clamp(24px,5vw,56px)] py-14 text-ivory">
         <Logo light />
         <h1 className="max-w-[12ch] font-serif text-[clamp(44px,5vw,64px)] leading-[1.02] tracking-[-.02em]">
@@ -40,7 +40,7 @@ export default function Login() {
           {mode === 'login' ? <LoginForm /> : <SignupForm initialRole={params.get('role') === 'vendor' ? 'vendor' : 'customer'} />}
         </div>
       </section>
-    </div>
+    </main>
   );
 }
 

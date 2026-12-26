@@ -156,7 +156,7 @@ export default function Overview() {
                 <summary className="cursor-pointer font-bold">{NAMES[r.algorithm] || r.algorithm} <span className="font-normal text-mute">· {when(r.ran_at)}</span></summary>
                 <table className="tbl mt-3 text-[13px]">
                   <tbody>
-                    {flat(r.metrics).map(([k, v]) => <tr key={k}><td className="font-mono text-[12px]">{k}</td><td className="text-right tabular-nums">{v === null ? '—' : String(v)}</td></tr>)}
+                    {flat(r.metrics).map(([k, v]) => <tr key={k}><td className="font-mono text-[12px] [overflow-wrap:anywhere]">{k}</td><td className="text-right tabular-nums">{v === null ? '—' : String(v)}</td></tr>)}
                   </tbody>
                 </table>
                 {r.algorithm === 'classify' && <Confusion c={r.metrics.category} />}
