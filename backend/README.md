@@ -193,6 +193,6 @@ backend/
   apps/trust/               ALGORITHM 2. core.py = Bayesian rating, parts, score, bands (pure Python);
                             services.py = counts from orders and reviews; badge.py; signals.py; refresh_trust command
   private_media/            registration documents, never served publicly (not in Git)
-  apps/<others>/            empty for now, filled in by docs/BUILD_ORDER.md
-  seed/                     seed_demo command (Step 13)
+  apps/seed/                seed_demo command: data.py = catalog, names, shop qualities; build.py = how the
+                            demo data is made (explained in its docstring) and reset
 ```

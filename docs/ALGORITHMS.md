@@ -52,5 +52,9 @@ Labels: Best overall (top score), Cheapest, Most trusted. Reason sentence is gen
 **Evaluate:** train/test split of seeded labelled data; accuracy and confusion matrix; precision/recall of outlier flags on injected outliers.
 **Tests:** known tiny corpus; unseen word smoothing.
 
+## Step 13 measurements
+Measured on `seed_demo` data; both runs, what changed between them, and the limits are in `docs/RESULTS.md`.
+In short: the hybrid recommender did not beat popularity on this generated data (TF-IDF alone did); search, matching and the Naive Bayes checks beat their baselines.
+
 ## Evaluation page (A1 "Algorithm results")
 `evaluation` app has one runner per algorithm that writes `EvalRun` rows; A1 shows the latest metrics and the "Run all evaluations" button. These numbers go into the final report.

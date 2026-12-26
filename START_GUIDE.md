@@ -97,7 +97,7 @@ Run the tests:
 ```powershell
 pytest
 ```
-Expected result: `387 passed` (about 25 seconds).
+Expected result: `390 passed` (about 40 seconds).
 
 ### 2.4 Frontend setup
 Open a second terminal:
@@ -181,6 +181,11 @@ The two API pages are DRF's built-in forms. Scroll down, fill in the JSON or the
 
 ### Algorithm results (admin overview)
 - Log in as admin: the **Overview** page shows the numbers to decide on and **Algorithm results**. **Run all evaluations** measures every algorithm and stores the numbers (EvalRun rows) for the report. Algorithms without enough data say "needs data"; seed the demo data first (Step 13).
+
+### Demo data and the numbers for the report (Step 13)
+- `python manage.py seed_demo` fills an empty database with a realistic marketplace: 40 shops, 580 products, 300 customers, about 1,400 orders, 800 reviews. Every demo account ends in `@sbmvs-demo.test` and uses the password `demo-pass-2082`. The command prints one shop and one customer email to try.
+- `python manage.py seed_demo --reset` removes the demo accounts and everything that belongs to them and makes them again. Your own accounts are not touched. `--small` makes a quick, small version. `--evaluate` also runs all evaluations.
+- The numbers for the report, with how the data was made and what the numbers mean, are in `docs\RESULTS.md`.
 
 ### Stop everything
 Press `Ctrl + C` in each terminal. PostgreSQL can keep running.

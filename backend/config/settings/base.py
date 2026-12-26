@@ -61,6 +61,7 @@ LOCAL_APPS = [
     "apps.compare",
     "apps.classify",
     "apps.evaluation",
+    "apps.seed",
 ]
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 
