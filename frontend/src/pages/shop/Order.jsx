@@ -71,6 +71,7 @@ export default function Order() {
               <OrderChip status={c.status} />
             </div>
             {RESULT[result] && <Note title={RESULT[result][0]}>{RESULT[result][1]}</Note>}
+            {Number(c.refund_due) > 0 && <Note title="Refund due">{rs(c.refund_due)} for the cancelled part of this order will be sent back to your {c.payment_method_label} account. This page shows when it has been sent.</Note>}
             <div className="grid items-start gap-[clamp(24px,4vw,56px)] lg:grid-cols-[minmax(0,1fr)_330px]">
               <div className="grid gap-4">
                 {c.orders.map((o) => (
@@ -105,6 +106,8 @@ export default function Order() {
                   <dl className="grid grid-cols-[110px_1fr] gap-y-2 text-[14.5px] [&>dd]:font-bold [&>dt]:text-mute">
                     <dt>Method</dt><dd>{c.payment_method_label}</dd>
                     <dt>Status</dt><dd className={c.payment_status === 'paid' ? 'text-good' : ''}>{c.payment_status === 'paid' ? 'Paid' : 'Not paid yet'}</dd>
+                    {Number(c.refund_due) > 0 && <><dt>Refund</dt><dd className="text-warn">{rs(c.refund_due)} due</dd></>}
+                    {Number(c.refund_due) <= 0 && Number(c.refunded_amount) > 0 && <><dt>Refund</dt><dd className="text-good">{rs(c.refunded_amount)} sent back</dd></>}
                     <dt>Subtotal</dt><dd>{rs(c.subtotal)}</dd>
                     <dt>Delivery</dt><dd>{c.is_plus && Number(c.delivery_fee) === 0 ? 'Free with Plus' : rs(c.delivery_fee)}</dd>
                     {Number(c.discount) > 0 && <><dt>Coupon</dt><dd className="text-good">− {rs(c.discount)} <span className="font-semibold">({c.coupon_code})</span></dd></>}

@@ -158,3 +158,12 @@ def test_seed_command_is_safe_to_rerun_and_grants_days(on, shop):
     call_command("seed_vendor_plans", "--grant", "14", stdout=io.StringIO())
     assert monthly().price == Decimal("999")  # never overwrites an admin's price
     assert plans.summary(vendor)["days_left"] == 14
+
+
+def test_on_storefront_hides_unpaid_shop_and_counts_only_visible_products(on, shop, catalog, client):
+    _, vendor = shop
+    Product.objects.create(vendor=vendor, category=catalog, title="Shown phone", price=1000, stock=2, status="active")
+    assert client.get(f"/api/vendors/{vendor.slug}/").status_code == 404  # unpaid: hidden like its products
+    plans.grant(vendor, monthly(), 30)
+    page = client.get(f"/api/vendors/{vendor.slug}/")
+    assert page.status_code == 200 and page.data["product_count"] == 1

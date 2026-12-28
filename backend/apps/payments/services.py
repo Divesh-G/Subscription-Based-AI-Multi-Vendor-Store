@@ -157,7 +157,10 @@ def record(payment, verdict, raw, txn=""):
     payment.status = Payment.Status.COMPLETED if verdict == PAID else Payment.Status.FAILED
     payment.save(update_fields=["status", "raw", "gateway_txn", "verified_at"])
     if verdict == PAID and payment.checkout_id:
+        from apps.orders import refunds
+
         Checkout.objects.filter(pk=payment.checkout_id).update(payment_status=Checkout.PaymentStatus.PAID)
+        refunds.update(payment.checkout)  # paid after the order was already cancelled: owed back
     if verdict == PAID and payment.plus_purchase_id:
         from apps.membership.services import activate_purchase
 

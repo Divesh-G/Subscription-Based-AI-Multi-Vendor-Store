@@ -94,12 +94,23 @@ class Checkout(models.Model):
     coupon = models.ForeignKey(Coupon, null=True, blank=True, on_delete=models.SET_NULL, related_name="checkouts")
     coupon_code = models.CharField(max_length=20, blank=True, help_text="Copy of the code used")
     created_at = models.DateTimeField(auto_now_add=True)
+    # Refunds (orders/refunds.py): money paid online for shop orders that were then cancelled.
+    # The gateways are in sandbox, so an admin refunds by hand and then marks it done.
+    refund_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0, help_text="Owed back so far")
+    refunded_amount = models.DecimalField(max_digits=12, decimal_places=2, default=0, help_text="Marked as paid back")
+    refunded_at = models.DateTimeField(null=True, blank=True)
+    refunded_by = models.ForeignKey(settings.AUTH_USER_MODEL, null=True, blank=True, on_delete=models.SET_NULL, related_name="+")
 
     class Meta:
         ordering = ["-created_at"]
 
     def __str__(self):
         return self.number or f"checkout {self.pk}"
+
+    @property
+    def refund_due(self):
+        """Still to pay back = refund_amount - refunded_amount."""
+        return self.refund_amount - self.refunded_amount
 
     @property
     def awaiting_online_payment(self):

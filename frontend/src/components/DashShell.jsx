@@ -17,6 +17,7 @@ const NAV = {
     { label: 'Vendors', to: '/admin/vendors' },
     { label: 'Match review', to: '/admin/matches' },
     { label: 'Flagged products', to: '/admin/flags' },
+    { label: 'Refunds', to: '/admin/refunds' },
     { label: 'Plans and coupons', to: '/admin/plans' },
     { label: 'Category specs', to: '/admin/categories' },
   ],

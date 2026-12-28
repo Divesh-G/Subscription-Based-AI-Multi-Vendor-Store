@@ -151,6 +151,8 @@ Invoke-RestMethod -Uri http://localhost:8000/api/auth/check/admin/ -Headers $h  
 | POST | `vendor/plan/pay/` | approved vendor | `{plan, provider: khalti\|esewa}`; returns the payment step; time is added after verification; callback goes to `/vendor/plan` |
 | GET, PATCH | `admin/vendor-plans/`, `admin/vendor-plans/:id/` | admin | price, period_days, listing_limit, is_active |
 | GET/POST, GET/PATCH | `admin/coupons/`, `admin/coupons/:id/` | admin | percent or flat, audience all / plus / new, min spend, cap, dates, uses per customer |
+| GET | `admin/refunds/?status=due\|done` | admin | checkouts paid online with cancelled shop orders: `refund_due`, cancelled shops, gateway ref |
+| POST | `admin/refunds/:number/done/` | admin | the money was sent back by hand (sandbox); the customer's order then shows "sent back" |
 | GET/POST | `cart/` | customer | bag grouped by shop with totals; add `{product, qty, options}` (same product and options merge) |
 | PATCH/DELETE | `cart/items/:id/` | customer | change `{qty}` (1 to `MAX_QTY_PER_ITEM`, within stock) or remove |
 | POST | `checkout/` | customer | `{address, payment_method: cod, save_address?}`; one Checkout `SB-2xxxx`, one Order per shop, stock taken |

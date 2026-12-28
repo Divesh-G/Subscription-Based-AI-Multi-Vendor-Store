@@ -9,7 +9,7 @@ import DashShell from '../../components/DashShell.jsx';
 import StatusChip from '../../components/StatusChip.jsx';
 import { api } from '../../lib/api.js';
 
-const TYPE = { vendor: ['Vendor', 'a'], match: ['Match', 'a'], flag: ['Flagged', 'r'] };
+const TYPE = { vendor: ['Vendor', 'a'], match: ['Match', 'a'], flag: ['Flagged', 'r'], refund: ['Refund', 'r'] };
 const NAMES = { search: 'Search (algorithm 3)', recommend: 'Recommender (algorithm 1)', compare: 'Offer matching and best pick (algorithm 4)', classify: 'Naive Bayes and price check (algorithm 5)' };
 
 function fmt(value, format) {

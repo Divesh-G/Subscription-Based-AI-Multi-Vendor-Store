@@ -18,7 +18,7 @@ from apps.catalog.models import Product
 from apps.membership.services import is_plus
 from apps.vendors.models import Vendor
 
-from . import coupons
+from . import coupons, refunds
 from . import status as st
 from .models import Cart, CartItem, Checkout, Order, OrderItem
 
@@ -223,7 +223,7 @@ STAMP = {st.PACKED: "packed_at", st.SHIPPED: "shipped_at", st.DELIVERED: "delive
 def change_status(order, new_status, actor):
     """Move one shop order along the status machine (status.py).
 
-    Cancelling puts the stock back. Cash on delivery counts as paid once
+    Cancelling puts the stock back, and a refund is owed if it was paid online. Cash on delivery counts as paid once
     every non-cancelled order of the checkout is delivered. An online order
     cannot be packed before its payment is verified.
     """
@@ -245,6 +245,8 @@ def change_status(order, new_status, actor):
     order.save(update_fields=fields)
 
     checkout = order.checkout
+    if new_status == st.CANCELLED:
+        refunds.update(checkout)  # paid online? the cancelled order's total is owed back
     if checkout.payment_method == Checkout.PaymentMethod.COD and new_status == st.DELIVERED:
         if st.summary(checkout.orders.values_list("status", flat=True)) == st.DELIVERED:
             checkout.payment_status = Checkout.PaymentStatus.PAID

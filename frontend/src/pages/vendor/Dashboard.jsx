@@ -40,7 +40,7 @@ export default function Dashboard() {
         <div className="flex flex-wrap gap-2">
           <StatusChip tone="g">Shop active</StatusChip>
           {data?.plan?.can_sell && (
-            <Link to="/vendor/plan" aria-label="Seller plan"><StatusChip tone="n">{data.plan.plan?.name} plan · {data.plan.days_left} day{data.plan.days_left === 1 ? '' : 's'} left</StatusChip></Link>
+            <Link to="/vendor/plan" aria-label="Seller plan"><StatusChip tone="n">{data.plan.plan ? `${data.plan.plan.name} plan · ` : 'Plan · '}{data.plan.days_left} day{data.plan.days_left === 1 ? '' : 's'} left</StatusChip></Link>
           )}
         </div>
       </div>

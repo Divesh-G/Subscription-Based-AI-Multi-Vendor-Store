@@ -29,7 +29,7 @@ def stats():
 
 
 def decisions():
-    """Waiting vendors, borderline matches and flagged products, oldest first within each."""
+    """Waiting vendors, borderline matches, flagged products and refunds to send, oldest first within each."""
     from apps.catalog.models import Product
     from apps.classify.models import ClassifierFlag
     from apps.classify.services import flag_text
@@ -47,6 +47,10 @@ def decisions():
         texts = [flag_text(f) for f in p.flags.all() if f.status == ClassifierFlag.Status.OPEN]
         rows.append({"type": "flag", "label": f"{p.title}, Rs. {p.price:,.0f}", "detail": "; ".join(texts),
                      "link": "/admin/flags"})
+    from apps.orders import refunds
+    rows += [{"type": "refund", "label": c.number, "detail": f"Rs. {c.refund_due:,.0f} to pay back by {c.get_payment_method_display()}",
+              "link": "/admin/refunds"}
+             for c in refunds.due()[:DECISIONS_SHOWN]]
     return rows
 
 

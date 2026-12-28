@@ -130,10 +130,12 @@ class CheckoutListSerializer(serializers.ModelSerializer):
     status = serializers.SerializerMethodField()
     shops = serializers.SerializerMethodField()
     to_review = serializers.SerializerMethodField()
+    refund_due = serializers.DecimalField(max_digits=12, decimal_places=2, read_only=True)
 
     class Meta:
         model = Checkout
-        fields = ["number", "created_at", "total", "payment_method", "payment_status", "status", "shops", "to_review"]
+        fields = ["number", "created_at", "total", "payment_method", "payment_status", "status", "shops", "to_review",
+                  "refund_amount", "refunded_amount", "refund_due", "refunded_at"]
 
     def get_to_review(self, c):
         from apps.reviews.services import to_review

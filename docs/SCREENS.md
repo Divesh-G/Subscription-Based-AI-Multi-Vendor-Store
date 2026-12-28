@@ -35,6 +35,7 @@ Open `design/interface-design.html`. Each screen shows an annotation strip with 
 | A2 | Vendor approvals | /admin/vendors | MasterDetail, ApplicationView, ApproveRejectBar | GET admin/vendors/, POST approve/reject | none |
 | A3 | Match review | /admin/matches | PairCompare, ScoreBreakdown, DecisionBar | GET admin/matches/, POST confirm/split | Offer matching |
 | A4 | Plans and coupons | /admin/plans | PlanEditor, CouponTable | admin/plus-plans, vendor-plans, coupons | membership |
+| A6 | Refunds (added) | /admin/refunds | Tabs (to send / sent), RefundTable, Mark sent | GET admin/refunds/, POST admin/refunds/:number/done/ | none |
 | A5 | Category spec templates | /admin/categories/:id/specs | CategoryTree, SpecFieldTable (weights) | GET/PUT spec-template/ | matching weights |
 
 Not yet designed (same patterns apply): admin users table, admin flagged products list, vendor product edit (reuse V4), customer wishlist, customer review form, 404 and empty states.

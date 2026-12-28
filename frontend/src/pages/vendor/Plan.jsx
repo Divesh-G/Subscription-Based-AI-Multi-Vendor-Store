@@ -33,7 +33,8 @@ export default function Plan() {
   useEffect(() => {
     api('/vendor/plan/').then((d) => {
       setMe(d);
-      setPlan(d.plan?.id ?? d.plans[0]?.id ?? null);
+      // the shop's own plan if it is still on offer, else the first plan (an admin may have switched it off)
+      setPlan(d.plans.find((p) => p.id === d.plan?.id)?.id ?? d.plans[0]?.id ?? null);
     }).catch((e) => (e.status === 404 ? setOff(true) : setError(e.message)));
     api('/payments/methods/', { auth: false }).then(({ methods: m }) => {
       const online = m.filter((x) => x.code !== 'cod');

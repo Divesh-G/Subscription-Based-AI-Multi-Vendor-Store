@@ -13,5 +13,7 @@ urlpatterns = [
     path("vendor/orders/", views.VendorOrderListView.as_view(), name="vendor-orders"),
     path("admin/coupons/", views.AdminCouponList.as_view(), name="admin-coupons"),
     path("admin/coupons/<int:pk>/", views.AdminCouponDetail.as_view(), name="admin-coupon"),
+    path("admin/refunds/", views.AdminRefundList.as_view(), name="admin-refunds"),
+    path("admin/refunds/<str:number>/done/", views.AdminRefundDoneView.as_view(), name="admin-refund-done"),
     path("vendor/orders/<int:pk>/status/", views.VendorOrderStatusView.as_view(), name="vendor-order-status"),
 ]

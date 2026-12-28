@@ -24,6 +24,7 @@ import Compare from './pages/shop/Compare.jsx';
 import Matches from './pages/admin/Matches.jsx';
 import Flags from './pages/admin/Flags.jsx';
 import Overview from './pages/admin/Overview.jsx';
+import Refunds from './pages/admin/Refunds.jsx';
 import TrustScore from './pages/vendor/TrustScore.jsx';
 import VendorPlan from './pages/vendor/Plan.jsx';
 
@@ -65,6 +66,7 @@ export default function App() {
           <Route path="/admin/plans" element={admin(<Plans />)} />
           <Route path="/admin/matches" element={admin(<Matches />)} />
           <Route path="/admin/flags" element={admin(<Flags />)} />
+          <Route path="/admin/refunds" element={admin(<Refunds />)} />
 
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>

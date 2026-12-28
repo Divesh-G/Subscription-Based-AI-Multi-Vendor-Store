@@ -110,17 +110,19 @@ class StorefrontView(APIView):
     permission_classes = [permissions.AllowAny]
 
     def get(self, request, slug):
-        from apps.catalog.models import Product
+        from apps.catalog.views import public_products
         from apps.reviews.models import Review
 
-        shop = get_object_or_404(Vendor.objects.select_related("main_category"), slug=slug, status=Vendor.Status.ACTIVE)
+        # optional vendor plans: a shop whose plan is unpaid or ended is hidden like its products
+        shops = Vendor.objects.filter(plans.selling_filter(prefix="")).select_related("main_category")
+        shop = get_object_or_404(shops, slug=slug, status=Vendor.Status.ACTIVE)
         reviews = Review.objects.filter(vendor=shop, is_hidden=False).aggregate(avg=Avg("rating"), n=Count("id"))
         return Response({
             "shop_name": shop.shop_name, "slug": shop.slug, "about": shop.about,
             "category": shop.main_category.name, "category_slug": shop.main_category.slug,
             "logo": request.build_absolute_uri(shop.logo.url) if shop.logo else None,
             "approved_at": shop.approved_at,
-            "product_count": Product.objects.filter(vendor=shop, status=Product.Status.ACTIVE).count(),
+            "product_count": public_products().filter(vendor=shop).count(),  # what customers can actually see
             "rating": {"average": round(reviews["avg"], 2) if reviews["avg"] else None, "count": reviews["n"]},
             "trust": trust_services.breakdown(shop),
         })

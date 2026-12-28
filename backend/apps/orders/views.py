@@ -236,3 +236,48 @@ class AdminCouponDetail(generics.RetrieveUpdateAPIView):
     serializer_class = CouponAdminSerializer
     queryset = Coupon.objects.all()
     http_method_names = ["get", "patch"]
+
+
+# ---------- refunds (orders/refunds.py) ----------
+
+def refund_row(c):
+    paid = c.payments.filter(status="completed").order_by("-verified_at").first()
+    return {
+        "number": c.number, "created_at": c.created_at, "customer": c.user.name or c.user.email, "email": c.user.email,
+        "payment_method": c.get_payment_method_display(), "gateway_txn": paid.gateway_txn if paid else "",
+        "total": c.total, "refund_amount": c.refund_amount, "refunded_amount": c.refunded_amount, "refund_due": c.refund_due,
+        "refunded_at": c.refunded_at,
+        "cancelled": [{"shop": o.vendor.shop_name, "total": o.total} for o in c.orders.all() if o.status == st.CANCELLED],
+    }
+
+
+class AdminRefundList(APIView):
+    """GET admin/refunds/?status=due|done : checkouts paid online whose shop orders were cancelled."""
+
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        from . import refunds
+
+        if request.query_params.get("status") == "done":
+            qs = Checkout.objects.filter(refunded_amount__gt=0).order_by("-refunded_at")[:50]
+        else:
+            qs = refunds.due()
+        qs = qs.select_related("user").prefetch_related("orders__vendor", "payments")
+        return Response([refund_row(c) for c in qs])
+
+
+class AdminRefundDoneView(APIView):
+    """POST admin/refunds/:number/done/ : the admin has sent the money back by hand."""
+
+    permission_classes = [IsAdmin]
+
+    def post(self, request, number):
+        from . import refunds
+
+        checkout = get_object_or_404(Checkout, number=number)
+        if checkout.refund_due <= 0:
+            return Response({"detail": ["Nothing is owed back on this order."]}, status=status.HTTP_400_BAD_REQUEST)
+        checkout = refunds.mark_refunded(checkout, request.user)
+        checkout = Checkout.objects.select_related("user").prefetch_related("orders__vendor", "payments").get(pk=checkout.pk)
+        return Response(refund_row(checkout))
