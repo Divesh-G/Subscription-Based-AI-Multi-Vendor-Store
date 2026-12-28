@@ -1,4 +1,4 @@
-# Measured results (Step 13)
+# Measured results (Step 13, and the optional vendor plans module)
 
 These are the numbers for the report. They come from `python manage.py seed_demo --evaluate`
 (seed 13) on generated demo data, not on real shoppers. Read the notes under each table before
@@ -70,12 +70,55 @@ best-pick row above: the best pick comes from shops with higher Trust Scores.
 - Every number depends on the seed and on how the data is made. Use them to compare methods on the
   same data, not as a claim about real users.
 
+## Optional module: vendor plans (not in the approved proposal)
+
+The latest brief says vendors pay a monthly or yearly plan to sell. That was not in the approved
+proposal, so it is built as a separate module and **switched off** (`VENDOR_PLANS_ENABLED=false`)
+until the supervisor confirms it. The numbers above were all measured with it off.
+
+**What it does when switched on.** A shop chooses a plan when it applies (V1). It pays the plan fee
+with Khalti or eSewa only after the admin approves it (`/vendor/plan`). Only a shop with a paid
+period can publish products, up to the plan's listing limit, and only such shops are shown in search,
+recommendations, comparison and the cart. When a period ends, a daily job (`expire_vendor_plans`) marks it
+expired: the products stay saved but are hidden. Paying early never loses days, the same rule as Plus:
+
+    new_end = max(now, current_end) + period_days
+
+The admin edits price, length, listing limit and on/off in A4. The plans
+(Rs. 1,500 for 30 days, Rs. 15,000 for 365 days, 500 listings) are **placeholders** from the design.
+The yearly plan saves Rs. 1,500 x 365 / 30 - Rs. 15,000 = Rs. 3,250 against paying monthly.
+
+**How it was checked.** This module is not an algorithm, so it has no accuracy number. It is checked
+by 10 unit tests (`apps/vendors/tests/test_plans.py`), which all pass along with the other 390:
+
+| Test | What it shows |
+|---|---|
+| Off: plan endpoints | all answer 404; the setting is off by default |
+| Off: selling | publishing, search visibility and buying work exactly as before, with no plan |
+| On: apply | applying without a plan is refused; the chosen plan is saved as "chosen, not paid" |
+| On: unpaid shop | cannot publish, and its already-live products are hidden and cannot be bought |
+| On: listing limit | a paid shop with limit 1 can publish one product, not a second; editing a live one still works |
+| On: payment | a verified Khalti payment makes the plan active for its full length; a repeated callback adds no time |
+| On: paying early and expiry | two 30-day payments 10 days apart give 60 days in total; after the end the shop can no longer sell |
+| On: who pays | a shop still waiting for approval cannot pay |
+| On: admin | the admin can change the price and limit, a negative price is refused, customers are refused, a plan switched off is no longer offered |
+| On: seed command | running it again never overwrites an admin's price; `--grant 14` gives 14 days |
+
+We also ran the system with the setting on and looked at every new screen: a paid shop, an unpaid shop, a
+new applicant and the admin. All fit a 390 px phone screen and the accessibility check found no problems.
+
+**What this does not show.** The tests use a fake payment gateway, so no real Khalti or eSewa
+sandbox payment for a plan was made. There is no data on whether vendors would pay these prices.
+Switching the setting on hides every shop without a paid period, including all demo shops, so
+`seed_vendor_plans --grant N` must be run first.
+
 ## Reproduce
 
 ```powershell
 cd backend
 .\.venv\Scripts\Activate.ps1
 python manage.py seed_demo --reset --evaluate
+pytest apps/vendors/tests/test_plans.py   # the optional vendor plans module
 ```
 
 The admin Overview page (`/admin`) shows the same numbers, stores every run, and has

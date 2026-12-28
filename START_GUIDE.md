@@ -97,7 +97,7 @@ Run the tests:
 ```powershell
 pytest
 ```
-Expected result: `390 passed` (about 40 seconds).
+Expected result: `400 passed` (about 45 seconds).
 
 ### 2.4 Frontend setup
 Open a second terminal:
@@ -187,6 +187,12 @@ The two API pages are DRF's built-in forms. Scroll down, fill in the JSON or the
 - `python manage.py seed_demo --reset` removes the demo accounts and everything that belongs to them and makes them again. Your own accounts are not touched. `--small` makes a quick, small version. `--evaluate` also runs all evaluations.
 - The numbers for the report, with how the data was made and what the numbers mean, are in `docs\RESULTS.md`.
 
+### Seller plans (optional, off until the supervisor confirms)
+- Vendors paying a monthly or yearly plan to sell is not in the approved proposal, so it is off: `VENDOR_PLANS_ENABLED=false` in `backend\.env`. While it is off nothing about it shows anywhere.
+- To try it: run `python manage.py seed_vendor_plans` (adds placeholder plans, Rs. 1,500 a month and Rs. 15,000 a year, 500 listings; never overwrites your prices) and `python manage.py seed_vendor_plans --grant 30` (30 free days for every approved shop). Then set `VENDOR_PLANS_ENABLED=true` and restart the backend. **Without `--grant`, every shop disappears from the store until it pays.**
+- Shops then choose a plan when applying and pay under **Seller plan** (`/vendor/plan`, linked from the dashboard). The admin edits plans under **Plans and coupons**.
+- `python manage.py expire_vendor_plans` marks ended periods. Schedule it once a day next to `expire_memberships`.
+
 ### Stop everything
 Press `Ctrl + C` in each terminal. PostgreSQL can keep running.
 
@@ -224,6 +230,7 @@ pip install -r requirements-dev.txt   # in case a package was added
 python manage.py migrate              # in case a model changed
 python manage.py seed_catalog         # in case new starting categories were added
 python manage.py seed_plus            # in case Plus plans are missing (never overwrites prices)
+python manage.py seed_vendor_plans    # optional seller plans (never overwrites prices)
 python manage.py refresh_trust        # recompute every shop's Trust Score
 pytest
 
