@@ -51,7 +51,7 @@ Demo accounts made by `seed_demo` end in `@sbmvs-demo.test` and share the passwo
 `demo-pass-2082`; the command prints one shop and one customer to log in with. Make the admin
 account yourself with `python manage.py createsuperuser`.
 
-Tests: `cd backend` then `pytest` (406 tests, on PostgreSQL).
+Tests: `cd backend` then `pytest` (412 tests, on PostgreSQL).
 
 ## Folders
 

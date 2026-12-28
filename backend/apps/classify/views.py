@@ -7,6 +7,7 @@ from rest_framework.views import APIView
 
 from apps.catalog.models import Category, Product
 from apps.catalog.serializers import cover_url
+from apps.common.params import record_id
 from apps.common.permissions import IsAdmin, IsApprovedVendor
 
 from . import services
@@ -22,13 +23,15 @@ class ClassifyView(APIView):
     def post(self, request):
         d = request.data
         title = str(d.get("title") or "").strip()
-        category = d.get("category") or None
-        if category and not Category.objects.filter(pk=category, is_active=True).exists():
-            raise serializers.ValidationError({"category": "Unknown category."})
-        own = d.get("product") or None
+        category = None
+        if d.get("category") not in (None, ""):  # optional, but if given it must be a real category id
+            category = record_id(d.get("category"))
+            if category is None or not Category.objects.filter(pk=category, is_active=True).exists():
+                raise serializers.ValidationError({"category": "Unknown category."})
+        own = record_id(d.get("product"))
         if own and not Product.objects.filter(pk=own, vendor=request.user.vendor).exists():
             own = None
-        result = services.check(title, str(d.get("description") or ""), int(category) if category else None,
+        result = services.check(title, str(d.get("description") or ""), category,
                                 services.to_decimal(d.get("price")), own)
         m = services.model()
         return Response({
@@ -107,5 +110,7 @@ class AdminFlagDecisionView(APIView):
         product = get_object_or_404(Product.objects.select_related("category", "vendor"), pk=pk)
         if product.status != Product.Status.FLAGGED:
             raise serializers.ValidationError({"status": "This product is not waiting for a decision."})
+        if self.decision == "approve" and not product.images.exists():  # going live needs a photo, as when publishing
+            raise serializers.ValidationError({"status": "This product has no photo. Send it back to the vendor instead."})
         (services.approve if self.decision == "approve" else services.send_back)(product, request.user)
         return Response({"id": product.pk, "status": product.status})

@@ -9,6 +9,7 @@ from rest_framework.views import APIView
 from apps.catalog.models import Category
 from apps.catalog.serializers import ProductCardSerializer, cover_url
 from apps.catalog.views import public_products
+from apps.common.params import number, record_id
 from apps.common.permissions import IsAdmin, IsApprovedVendor
 from apps.trust.badge import brief
 
@@ -19,13 +20,8 @@ RANKS = ("balanced", "cheapest", "trusted")
 
 
 def number_param(params, name):
-    value = params.get(name)
-    if value in (None, "", "any"):
-        return None
-    try:
-        return float(value)
-    except ValueError:
-        raise serializers.ValidationError({name: "Must be a number."})
+    """Like common.params.number, and "any" means no limit."""
+    return None if params.get(name) == "any" else number(params, name)
 
 
 def is_plus(user):
@@ -90,14 +86,14 @@ class MatchPreviewView(APIView):
 
     def get(self, request):
         p = request.query_params
-        category = get_object_or_404(Category, pk=p.get("category") or 0)
+        category = get_object_or_404(Category, pk=record_id(p.get("category")) or 0)  # "abc" is 404, not a crash
         try:
             specs = json.loads(p.get("specs") or "{}")
         except json.JSONDecodeError:
             raise serializers.ValidationError({"specs": "Must be JSON."})
         if not isinstance(specs, dict):
             raise serializers.ValidationError({"specs": "Must be an object."})
-        exclude = int(p["exclude"]) if (p.get("exclude") or "").isdigit() else None
+        exclude = record_id(p.get("exclude"))
         return Response({"match": services.preview(category, p.get("title", ""), specs, request.user.vendor.pk, exclude)})
 
 

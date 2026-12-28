@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 from apps.catalog.models import Category
 from apps.catalog.serializers import ProductCardSerializer
 from apps.catalog.views import SORTS, public_products
+from apps.common.params import number
 
 from . import services
 
@@ -19,11 +20,9 @@ def filtered(params):
         category = Category.objects.filter(slug=params["category"]).first()
         qs = qs.filter(category_id__in=category.subtree_ids()) if category else qs.none()
     for param, lookup in (("min_price", "price__gte"), ("max_price", "price__lte")):
-        if params.get(param):
-            try:
-                qs = qs.filter(**{lookup: float(params[param])})
-            except ValueError:
-                raise serializers.ValidationError({param: "Must be a number."})
+        value = number(params, param)  # 400 for "abc", "nan", "inf"
+        if value is not None:
+            qs = qs.filter(**{lookup: value})
     if params.get("vendor"):
         qs = qs.filter(vendor__slug=params["vendor"])
     if params.get("min_trust"):

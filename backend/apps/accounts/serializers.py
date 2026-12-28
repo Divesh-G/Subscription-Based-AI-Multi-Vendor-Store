@@ -4,6 +4,8 @@ from rest_framework import serializers
 from rest_framework_simplejwt.serializers import TokenObtainPairSerializer
 from rest_framework_simplejwt.tokens import RefreshToken
 
+from apps.common.validators import mobile_validator
+
 from .models import Address, User
 from .nepal import address_errors
 
@@ -83,7 +85,9 @@ class LoginSerializer(TokenObtainPairSerializer):
 
 
 class AddressSerializer(serializers.ModelSerializer):
-    """A delivery address that belongs to the logged-in user."""
+    """A delivery address that belongs to the logged-in user. The phone follows the same rule as at checkout."""
+
+    phone = serializers.CharField(max_length=10, required=False, allow_blank=True, validators=[mobile_validator])
 
     class Meta:
         model = Address

@@ -8,6 +8,7 @@ from rest_framework.views import APIView
 
 from apps.accounts.models import Address
 from apps.catalog.models import Product
+from apps.common.params import record_id
 from apps.common.permissions import IsAdmin, IsApprovedVendor, IsCustomer
 
 from . import services
@@ -165,8 +166,14 @@ class CancelOrderView(APIView):
 
     def post(self, request, number):
         checkout = get_object_or_404(Checkout, number=number, user=request.user)
-        order_id = request.data.get("order")
-        targets = checkout.orders.filter(pk=order_id) if order_id else checkout.orders.filter(status=st.PLACED)
+        raw = request.data.get("order")
+        if raw in (None, ""):
+            targets = checkout.orders.filter(status=st.PLACED)  # every shop order not packed yet
+        else:
+            order_id = record_id(raw)
+            if order_id is None:
+                return Response({"order": ["Unknown order."]}, status=status.HTTP_400_BAD_REQUEST)
+            targets = checkout.orders.filter(pk=order_id)
         if not targets.exists():
             return Response({"detail": ["Nothing to cancel: shops have already packed these orders."]}, status=status.HTTP_400_BAD_REQUEST)
         try:

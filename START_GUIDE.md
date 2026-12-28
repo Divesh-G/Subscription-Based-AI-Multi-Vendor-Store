@@ -97,7 +97,7 @@ Run the tests:
 ```powershell
 pytest
 ```
-Expected result: `406 passed` (1 to 2 minutes).
+Expected result: `412 passed` (1 to 2 minutes).
 
 ### 2.4 Frontend setup
 Open a second terminal:

@@ -9,6 +9,7 @@ from rest_framework.parsers import MultiPartParser
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
+from apps.common.params import number
 from apps.common.permissions import IsAdmin, IsApprovedVendor
 from apps.vendors import plans
 from apps.vendors.models import Vendor
@@ -79,11 +80,9 @@ class ProductListView(generics.ListAPIView):
         if p.get("q"):
             qs = qs.filter(Q(title__icontains=p["q"]) | Q(description__icontains=p["q"]))
         for param, lookup in (("min_price", "price__gte"), ("max_price", "price__lte")):
-            if p.get(param):
-                try:
-                    qs = qs.filter(**{lookup: float(p[param])})
-                except ValueError:
-                    raise serializers.ValidationError({param: "Must be a number."})
+            value = number(p, param)  # 400 for "abc", "nan", "inf"
+            if value is not None:
+                qs = qs.filter(**{lookup: value})
         if p.get("vendor"):
             qs = qs.filter(vendor__slug=p["vendor"])
         return qs.order_by(SORTS.get(p.get("sort"), "-created_at"), "-id")
@@ -212,12 +211,13 @@ class VendorProductImagesView(VendorProductMixin, APIView):
 
 
 class VendorProductImageDeleteView(VendorProductMixin, APIView):
-    """DELETE vendor/products/:id/images/:image_id/ . A published product keeps at least one photo."""
+    """DELETE vendor/products/:id/images/:image_id/ . A published product, or one held for a check, keeps at least one photo."""
 
     def delete(self, request, pk, image_id):
         product = get_object_or_404(self.get_queryset(), pk=pk)
         image = get_object_or_404(product.images, pk=image_id)
-        if product.status == Product.Status.ACTIVE and product.images.count() == 1:
+        if product.status in (Product.Status.ACTIVE, Product.Status.FLAGGED) and product.images.count() == 1:
+            # a held product can be approved straight to live, so it must keep a photo too
             return Response({"detail": "A published product needs at least one photo. Unpublish it first."},
                             status=status.HTTP_400_BAD_REQUEST)
         image.image.delete(save=False)
