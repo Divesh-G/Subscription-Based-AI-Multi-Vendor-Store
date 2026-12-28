@@ -19,6 +19,7 @@ All roles sign up and log in. Login screen offers "I want to shop / I want to se
 
 ## Vendor plans (optional, NOT in proposal, confirm with supervisor)
 The latest brief says vendors pay a monthly or yearly subscription to sell. Design shows V1 "Apply to sell" with plan choice and admin A4 plan table. Placeholders: Rs. 1,500/month, Rs. 15,000/year, 500 listing limit. Gate behind a setting.
+Built behind `VENDOR_PLANS_ENABLED=false`: plan choice at apply, payment after approval (`/vendor/plan`), publishing and visibility only with a paid period, A4 seller plan table. Switching it on hides every shop without a paid period, so run `seed_vendor_plans --grant N` first.
 
 ## Payments
 Khalti and eSewa in sandbox mode, plus Cash on Delivery. Order is created as Placed; online payments mark `payment_status=paid` on verified callback.

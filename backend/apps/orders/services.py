@@ -32,8 +32,10 @@ class OrderError(Exception):
 
 
 def buyable(product):
-    """A product can be bought if it is published and its shop is approved."""
-    return product.status == Product.Status.ACTIVE and product.vendor.status == Vendor.Status.ACTIVE
+    """A product can be bought if it is published and its shop is approved
+    (and has a paid plan, only when the optional VENDOR_PLANS_ENABLED is on)."""
+    from apps.vendors.plans import can_sell
+    return product.status == Product.Status.ACTIVE and product.vendor.status == Vendor.Status.ACTIVE and can_sell(product.vendor)
 
 
 def clean_options(product, options):

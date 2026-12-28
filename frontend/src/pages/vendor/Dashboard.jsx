@@ -37,9 +37,19 @@ export default function Dashboard() {
           <span className="eyebrow">{data?.shop.shop_name || user.shop?.shop_name}</span>
           <h1 className="dash-title mt-2">{greeting()}, <em>{firstName}</em></h1>
         </div>
-        <StatusChip tone="g">Shop active</StatusChip>
+        <div className="flex flex-wrap gap-2">
+          <StatusChip tone="g">Shop active</StatusChip>
+          {data?.plan?.can_sell && (
+            <Link to="/vendor/plan" aria-label="Seller plan"><StatusChip tone="n">{data.plan.plan?.name} plan · {data.plan.days_left} day{data.plan.days_left === 1 ? '' : 's'} left</StatusChip></Link>
+          )}
+        </div>
       </div>
       {error && <p role="alert" className="font-semibold text-bad">{error}</p>}
+      {data?.plan && !data.plan.can_sell && (
+        <Note title={data.plan.status === 'expired' ? 'Plan ended' : 'Pay to start selling'}>
+          Customers cannot see your products until a plan period is paid. <Link to="/vendor/plan" className="font-bold underline underline-offset-4">Pay for your plan</Link>
+        </Note>
+      )}
       {s && (
         <dl className="mb-6 grid border border-line bg-white sm:grid-cols-3">
           {[

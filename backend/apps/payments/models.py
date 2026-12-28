@@ -20,6 +20,8 @@ class Payment(models.Model):
     checkout = models.ForeignKey("orders.Checkout", null=True, blank=True, on_delete=models.CASCADE, related_name="payments")
     plus_purchase = models.ForeignKey("membership.PlusPurchase", null=True, blank=True, on_delete=models.CASCADE,
                                       related_name="payments")
+    vendor_purchase = models.ForeignKey("vendors.VendorPlanPurchase", null=True, blank=True, on_delete=models.CASCADE,
+                                        related_name="payments", help_text="Optional vendor plans (VENDOR_PLANS_ENABLED)")
     provider = models.CharField(max_length=10, choices=Provider.choices)
     # Our id sent to the gateway: eSewa transaction_uuid / Khalti purchase_order_id, e.g. SB-20001-3
     ref = models.CharField(max_length=60, unique=True, null=True, blank=True)
@@ -34,13 +36,17 @@ class Payment(models.Model):
     class Meta:
         ordering = ["-created_at", "-id"]
         constraints = [models.CheckConstraint(
-            condition=models.Q(checkout__isnull=False, plus_purchase__isnull=True) | models.Q(checkout__isnull=True, plus_purchase__isnull=False),
-            name="payment_for_checkout_or_plus")]
+            condition=models.Q(checkout__isnull=False, plus_purchase__isnull=True, vendor_purchase__isnull=True)
+            | models.Q(checkout__isnull=True, plus_purchase__isnull=False, vendor_purchase__isnull=True)
+            | models.Q(checkout__isnull=True, plus_purchase__isnull=True, vendor_purchase__isnull=False),
+            name="payment_for_one_thing")]
 
     @property
     def number(self):
-        """SB-20001 for an order, PL-10001 for Plus."""
-        return self.checkout.number if self.checkout_id else self.plus_purchase.number
+        """SB-20001 for an order, PL-10001 for Plus, VP-10001 for a vendor plan."""
+        if self.checkout_id:
+            return self.checkout.number
+        return self.plus_purchase.number if self.plus_purchase_id else self.vendor_purchase.number
 
     def __str__(self):
         return f"{self.ref} {self.provider} {self.status}"

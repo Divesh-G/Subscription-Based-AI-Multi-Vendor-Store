@@ -10,6 +10,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from apps.common.permissions import IsAdmin, IsApprovedVendor
+from apps.vendors import plans
 from apps.vendors.models import Vendor
 from apps.trust.badge import badge
 
@@ -29,9 +30,10 @@ SORTS = {"new": "-created_at", "price_asc": "price", "price_desc": "-price"}
 
 
 def public_products():
-    """Products a customer may see: active listings from approved shops."""
+    """Products a customer may see: active listings from approved shops
+    (and, only when the optional VENDOR_PLANS_ENABLED is on, shops with a paid plan)."""
     return (
-        Product.objects.filter(status=Product.Status.ACTIVE, vendor__status=Vendor.Status.ACTIVE)
+        Product.objects.filter(plans.selling_filter(), status=Product.Status.ACTIVE, vendor__status=Vendor.Status.ACTIVE)
         .select_related("vendor", "category", "category__parent")
         .prefetch_related("images")
     )
@@ -117,7 +119,7 @@ class HomeView(APIView):
     def get(self, request):
         products = public_products()
         shops = (
-            Vendor.objects.filter(status=Vendor.Status.ACTIVE)
+            Vendor.objects.filter(plans.selling_filter(prefix=""), status=Vendor.Status.ACTIVE)
             .annotate(live=Count("products", filter=Q(products__status=Product.Status.ACTIVE)))
             .filter(live__gt=0).select_related("main_category").order_by("-approved_at")[:4]
         )

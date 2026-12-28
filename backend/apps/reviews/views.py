@@ -21,7 +21,8 @@ from .serializers import ReviewEditSerializer, ReviewSerializer, ReviewWriteSeri
 
 
 def visible_product(slug):
-    return get_object_or_404(Product, slug=slug, status=Product.Status.ACTIVE, vendor__status="active")
+    from apps.vendors.plans import selling_filter
+    return get_object_or_404(Product.objects.filter(selling_filter()), slug=slug, status=Product.Status.ACTIVE, vendor__status="active")
 
 
 def reviews_qs():

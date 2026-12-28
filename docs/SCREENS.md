@@ -26,6 +26,7 @@ Open `design/interface-design.html`. Each screen shows an annotation strip with 
 | V4 | Add product | /vendor/products/new | ProductForm, CategorySuggestion, SpecFields, PriceCheck, MatchPrompt, ImageDrop | POST vendor/products/, classify/, spec-template/, products/match/ | Naive Bayes, matching |
 | V5 | Orders | /vendor/orders | StatusTabs, OrderTable, MarkPacked etc. | GET/PATCH vendor/orders/ | Plus priority sort |
 | V6 | Trust Score detail | /vendor/trust-score | ScoreHero, ComponentBars, Sparkline | GET vendor/trust-score/ | Trust Score |
+| V7 | Seller plan (optional, added; not in the 22) | /vendor/plan | StatusChip, PlanPicker, pay buttons, paid periods | GET vendor/plan/, POST vendor/plan/pay/ | optional vendor subscription |
 
 ## Admin
 | Code | Screen | Route | Components | API | Algorithm |

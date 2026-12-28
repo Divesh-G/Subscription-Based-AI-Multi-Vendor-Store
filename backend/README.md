@@ -57,6 +57,20 @@ pytest
 
 Tests run on PostgreSQL (database `test_sbmvs`, created and dropped automatically).
 
+### Optional seller plans
+
+Off by default (`VENDOR_PLANS_ENABLED=false`): the endpoints answer 404 and nothing changes. To try them,
+set `VENDOR_PLANS_ENABLED=true` in your own `.env`, then:
+
+```powershell
+python manage.py seed_vendor_plans            # placeholder plans: Rs. 1,500 / 30 days, Rs. 15,000 / 365 days, 500 listings
+python manage.py seed_vendor_plans --grant 30 # also give approved shops 30 free days, so no shop disappears at once
+python manage.py expire_vendor_plans          # daily, next to expire_memberships
+```
+
+While on, a shop chooses a plan when applying, pays after approval, and only a shop with a paid period can
+publish (up to its listing limit) and be seen or bought from.
+
 ## 5. Run the frontend
 
 ```powershell
@@ -132,6 +146,10 @@ Invoke-RestMethod -Uri http://localhost:8000/api/auth/check/admin/ -Headers $h  
 | POST | `plus/subscribe/` | customer | `{plan, provider: khalti\|esewa}`; returns the payment step; time is added only after the payment is verified |
 | POST | `plus/cancel/` | customer | benefits stay until the period ends; nothing renews by itself |
 | GET, PATCH | `admin/plus-plans/`, `admin/plus-plans/:id/` | admin | price, trial_days, period_days, is_active |
+| GET | `vendor-plans/` | anyone | optional seller plans; **404 while `VENDOR_PLANS_ENABLED` is off** (as are the next three) |
+| GET | `vendor/plan/` | approved vendor | plan, `status` (none / unpaid / active / expired), `days_left`, `listings_used`, `can_sell`, plans, paid periods |
+| POST | `vendor/plan/pay/` | approved vendor | `{plan, provider: khalti\|esewa}`; returns the payment step; time is added after verification; callback goes to `/vendor/plan` |
+| GET, PATCH | `admin/vendor-plans/`, `admin/vendor-plans/:id/` | admin | price, period_days, listing_limit, is_active |
 | GET/POST, GET/PATCH | `admin/coupons/`, `admin/coupons/:id/` | admin | percent or flat, audience all / plus / new, min spend, cap, dates, uses per customer |
 | GET/POST | `cart/` | customer | bag grouped by shop with totals; add `{product, qty, options}` (same product and options merge) |
 | PATCH/DELETE | `cart/items/:id/` | customer | change `{qty}` (1 to `MAX_QTY_PER_ITEM`, within stock) or remove |
@@ -165,7 +183,9 @@ backend/
   config/settings/algo.py   every algorithm weight, threshold and limit
   apps/common/permissions.py  IsAdmin, IsVendor, IsCustomer
   apps/accounts/            User (email login, role), Address, auth endpoints, tests
-  apps/vendors/             Vendor (shop), apply, admin approve/reject (services.py), tests
+  apps/vendors/             Vendor (shop), apply, admin approve/reject (services.py), tests;
+                            optional seller plans: VendorPlan, VendorSubscription, VendorPlanPurchase,
+                            plans.py = rules, plan_views.py, seed_vendor_plans and expire_vendor_plans
   apps/catalog/             Category, SpecTemplate, Product (JSONB specs), Variant, ProductImage;
                             specs.py = template and spec rules (pure Python); seed_catalog command
   apps/orders/              Cart, Checkout, Order (one per shop), OrderItem (snapshots);

@@ -12,8 +12,9 @@ from apps.catalog.models import Category
 from apps.common.permissions import IsAdmin, IsApprovedVendor, IsVendor
 from apps.trust import services as trust_services
 
-from . import services
-from .models import Vendor
+from . import plans, services
+from .models import Vendor, VendorPlan
+from .plan_views import VendorPlanSerializer as PlanSerializer
 from .serializers import (
     AdminVendorDetailSerializer,
     AdminVendorListSerializer,
@@ -36,6 +37,9 @@ class VendorApplyView(APIView):
         return Response({
             "application": MyShopSerializer(shop, context={"request": request}).data if shop else None,
             "can_apply": services.can_apply(request.user),
+            # optional vendor plans: the apply form shows a plan chooser only when this is true
+            "plans_enabled": plans.enabled(),
+            "plans": PlanSerializer(VendorPlan.objects.filter(is_active=True), many=True).data if plans.enabled() else [],
             "categories": [
                 {"value": c.slug, "label": c.name}
                 for c in Category.objects.filter(parent__isnull=True, is_active=True)
@@ -51,10 +55,18 @@ class VendorApplyView(APIView):
         existing = getattr(request.user, "vendor", None)  # a rejected one gets reused
         serializer = VendorApplySerializer(existing, data=request.data)
         serializer.is_valid(raise_exception=True)
+        plan = None
+        if plans.enabled():
+            try:
+                plan = plans.active_plan(request.data.get("plan"))
+            except (plans.PlanError, ValueError, TypeError):
+                return Response({"plan": ["Choose one of the plans on offer."]}, status=status.HTTP_400_BAD_REQUEST)
         shop = serializer.save(
             user=request.user, status=Vendor.Status.PENDING, reject_reason="",
             reviewed_at=None, reviewed_by=None,
         )
+        if plan:
+            plans.choose(shop, plan)
         return Response(MyShopSerializer(shop, context={"request": request}).data, status=status.HTTP_201_CREATED)
 
 
@@ -87,6 +99,7 @@ class VendorSummaryView(APIView):
             },
             "low_stock": [{"id": p.id, "title": p.title, "stock": p.stock} for p in low],
             "trust": trust_services.breakdown(shop),
+            "plan": plans.summary(shop) if plans.enabled() else None,  # optional vendor plans
         })
 
 

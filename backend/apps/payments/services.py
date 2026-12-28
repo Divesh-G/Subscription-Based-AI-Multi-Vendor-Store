@@ -82,6 +82,19 @@ def start_plus_payment(purchase, provider):
     return open_payment(payment, f"SBMVS Plus {purchase.plan.name}", {"name": u.name, "phone": u.phone, "email": u.email})
 
 
+def start_vendor_plan_payment(purchase, provider):
+    """Pay for one vendor plan period online (optional module, VENDOR_PLANS_ENABLED)."""
+    if provider not in ONLINE:
+        raise PaymentError("A plan can be paid with Khalti or eSewa.", "provider")
+    if purchase.status != "unpaid":
+        raise PaymentError("This plan period is already paid.")
+    if not method_available(provider):
+        raise PaymentError("Khalti is not set up on this server yet.", "provider")
+    u = purchase.vendor.user
+    payment = Payment.objects.create(vendor_purchase=purchase, provider=provider, amount=purchase.amount)
+    return open_payment(payment, f"SBMVS seller plan {purchase.plan.name}", {"name": u.name, "phone": u.phone, "email": u.email})
+
+
 def open_payment(payment, name, customer):
     """Give the attempt its gateway id (e.g. SB-20001-3) and ask the gateway to start it."""
     payment.ref = f"{payment.number}-{payment.pk}"
@@ -136,7 +149,7 @@ def esewa_verdict(payment, data):
 
 @transaction.atomic
 def record(payment, verdict, raw, txn=""):
-    """Save the verdict once. Paid marks the checkout paid, or extends Plus. A second callback changes nothing."""
+    """Save the verdict once. Paid marks the checkout paid, or extends Plus or a vendor plan. A second callback changes nothing."""
     payment = Payment.objects.select_for_update().get(pk=payment.pk)
     if payment.status != Payment.Status.INITIATED or verdict == PENDING:
         return payment
@@ -149,13 +162,17 @@ def record(payment, verdict, raw, txn=""):
         from apps.membership.services import activate_purchase
 
         activate_purchase(payment.plus_purchase_id)
+    if verdict == PAID and payment.vendor_purchase_id:
+        from apps.vendors.plans import activate_purchase as activate_plan
+
+        activate_plan(payment.vendor_purchase_id)
     return payment
 
 
 # ---------- entry points for the callbacks and the expiry job ----------
 
 def confirm_khalti(pidx):
-    payment = Payment.objects.select_related("checkout", "plus_purchase").get(pidx=pidx, provider=Payment.Provider.KHALTI)
+    payment = Payment.objects.select_related("checkout", "plus_purchase", "vendor_purchase").get(pidx=pidx, provider=Payment.Provider.KHALTI)
     lookup = gw.khalti_lookup(pidx)
     return record(payment, khalti_verdict(payment, lookup), lookup, lookup.get("transaction_id", ""))
 
@@ -163,7 +180,7 @@ def confirm_khalti(pidx):
 def confirm_esewa(data):
     """`data` is the Base64 string eSewa appends to success_url. Its signature is checked first."""
     payload = gw.esewa_decode(data)
-    payment = Payment.objects.select_related("checkout", "plus_purchase").get(ref=payload.get("transaction_uuid"), provider=Payment.Provider.ESEWA)
+    payment = Payment.objects.select_related("checkout", "plus_purchase", "vendor_purchase").get(ref=payload.get("transaction_uuid"), provider=Payment.Provider.ESEWA)
     return record(payment, esewa_verdict(payment, payload), payload, payload.get("transaction_code", ""))
 
 

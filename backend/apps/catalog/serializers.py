@@ -204,6 +204,11 @@ class ProductWriteSerializer(serializers.ModelSerializer):
         if attrs.get("status") == Product.Status.ACTIVE:
             if product is None or not product.images.exists():
                 errors["status"] = "Add at least one photo before publishing."
+            elif product.status == Product.Status.DRAFT:  # draft -> live: the optional plan check (None while off)
+                from apps.vendors.plans import publish_problem
+                problem = publish_problem(product.vendor, product.pk)
+                if problem:
+                    errors["status"] = problem
 
         if errors:
             raise serializers.ValidationError(errors)

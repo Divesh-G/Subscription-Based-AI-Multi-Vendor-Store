@@ -1,7 +1,7 @@
 /**
  * A4 Plans and coupons (/admin/plans): edit Plus plan prices and trial length, manage coupons.
  * Everything here is data: no price or coupon value lives in the code.
- * (Vendor plans are an optional module, off until the supervisor confirms.)
+ * Vendor plans are an optional module (VENDOR_PLANS_ENABLED): their table shows only when the API offers it.
  */
 import { useEffect, useState } from 'react';
 import DashShell from '../../components/DashShell.jsx';
@@ -57,6 +57,38 @@ function PlanRow({ plan, onSaved }) {
   );
 }
 
+function VendorPlanRow({ plan, onSaved }) {
+  const [p, setP] = useState(plan);
+  const [msg, setMsg] = useState('');
+  const keys = ['price', 'period_days', 'listing_limit', 'is_active'];
+  const changed = keys.some((k) => String(p[k]) !== String(plan[k]));
+  async function save() {
+    setMsg('');
+    try {
+      onSaved(await api(`/admin/vendor-plans/${plan.id}/`, { method: 'PATCH', body: Object.fromEntries(keys.map((k) => [k, p[k]])) }));
+      setMsg('Saved');
+    } catch (e) {
+      setMsg(firstError(e));
+    }
+  }
+  const num = (k) => (e) => setP({ ...p, [k]: e.target.value });
+  return (
+    <tr>
+      <td className="font-bold">{plan.name}</td>
+      <td><input aria-label={`${plan.name} seller plan price in rupees`} className="inp h-[38px] w-[110px] text-right" inputMode="decimal" value={p.price} onChange={num('price')} /></td>
+      <td><input aria-label={`${plan.name} seller plan length in days`} className="inp h-[38px] w-[80px] text-right" inputMode="numeric" value={p.period_days} onChange={num('period_days')} /> <span className="text-[13px] text-mute">days</span></td>
+      <td><input aria-label={`${plan.name} listing limit`} className="inp h-[38px] w-[90px] text-right" inputMode="numeric" value={p.listing_limit} onChange={num('listing_limit')} /></td>
+      <td>
+        <label className="flex items-center gap-2 text-[14px]"><input type="checkbox" className="h-4 w-4 accent-forest" checked={p.is_active} onChange={(e) => setP({ ...p, is_active: e.target.checked })} /> On sale</label>
+      </td>
+      <td className="whitespace-nowrap text-right">
+        {msg && <span role="status" className={`mr-3 text-[13px] font-semibold ${msg === 'Saved' ? 'text-good' : 'text-bad'}`}>{msg}</span>}
+        <button type="button" className="btn btn-ghost btn-sm" disabled={!changed} onClick={save}>Save</button>
+      </td>
+    </tr>
+  );
+}
+
 function NewCoupon({ onAdded }) {
   const [c, setC] = useState(EMPTY);
   const [msg, setMsg] = useState('');
@@ -100,9 +132,11 @@ function NewCoupon({ onAdded }) {
 export default function Plans() {
   const [plans, setPlans] = useState([]);
   const [coupons, setCoupons] = useState([]);
+  const [vendorPlans, setVendorPlans] = useState(null); // null while the optional module is off (404)
 
   useEffect(() => {
     api('/admin/plus-plans/').then(setPlans);
+    api('/admin/vendor-plans/').then(setVendorPlans).catch(() => setVendorPlans(null));
     api('/admin/coupons/').then(setCoupons);
   }, []);
 
@@ -127,6 +161,21 @@ export default function Plans() {
         </div>
         <p className="mt-2 text-[13px] text-mute">New prices apply to the next purchase. Members keep the time they already paid for.</p>
       </section>
+
+      {vendorPlans && (
+        <section aria-labelledby="vendor-plans" className="mb-12">
+          <h2 id="vendor-plans" className="section-title">Seller plans</h2>
+          <div className="overflow-x-auto border border-line">
+            <table className="tbl min-w-[760px]">
+              <thead><tr><th>Plan</th><th>Price (Rs.)</th><th>Length</th><th>Listing limit</th><th>Status</th><th><span className="sr-only">Save</span></th></tr></thead>
+              <tbody>
+                {vendorPlans.map((p) => <VendorPlanRow key={p.id} plan={p} onSaved={(np) => setVendorPlans((list) => list.map((x) => (x.id === np.id ? np : x)))} />)}
+              </tbody>
+            </table>
+          </div>
+          <p className="mt-2 text-[13px] text-mute">New prices apply to the next payment. Shops keep the time they already paid for.</p>
+        </section>
+      )}
 
       <section aria-labelledby="coupons">
         <h2 id="coupons" className="section-title">Coupons</h2>

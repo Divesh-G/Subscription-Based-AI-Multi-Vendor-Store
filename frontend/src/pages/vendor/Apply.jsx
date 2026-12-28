@@ -1,7 +1,7 @@
 /**
  * V1 Apply to sell (/vendor/apply). Vendor fills shop details and uploads the
  * registration document; the application waits for admin approval (A2).
- * Plan choice is hidden while VENDOR_PLANS_ENABLED is false.
+ * The seller plan choice shows only when the optional VENDOR_PLANS_ENABLED is on (plans_enabled from the API).
  */
 import { useEffect, useState } from 'react';
 import { Navigate } from 'react-router-dom';
@@ -9,6 +9,7 @@ import { useAuth } from '../../auth/AuthContext.jsx';
 import DropZone from '../../components/DropZone.jsx';
 import Field from '../../components/Field.jsx';
 import Note from '../../components/Note.jsx';
+import PlanPicker from '../../components/PlanPicker.jsx';
 import SiteHeader from '../../components/SiteHeader.jsx';
 import StepBar from '../../components/StepBar.jsx';
 import { api } from '../../lib/api.js';
@@ -18,7 +19,7 @@ const EMPTY = { shop_name: '', main_category: '', about: '', pan_no: '', contact
 
 export default function Apply() {
   const { reloadUser } = useAuth();
-  const [info, setInfo] = useState(null); // { application, can_apply, categories }
+  const [info, setInfo] = useState(null); // { application, can_apply, categories, plans_enabled, plans }
   const [loadError, setLoadError] = useState('');
 
   useEffect(() => {
@@ -45,16 +46,16 @@ export default function Apply() {
         {!info ? (
           !loadError && <p className="text-mute">Loading…</p>
         ) : app?.status === 'pending' ? (
-          <Waiting app={app} />
+          <Waiting app={app} plansOn={info.plans_enabled} />
         ) : (
-          <ApplyForm categories={info.categories} previous={app} onDone={submitted} />
+          <ApplyForm categories={info.categories} plans={info.plans_enabled ? info.plans : []} previous={app} onDone={submitted} />
         )}
       </main>
     </>
   );
 }
 
-function Waiting({ app }) {
+function Waiting({ app, plansOn }) {
   return (
     <div className="grid items-start gap-[clamp(24px,4vw,56px)] lg:grid-cols-[minmax(0,1fr)_370px]">
       <div>
@@ -68,17 +69,18 @@ function Waiting({ app }) {
           <dt className="text-mute">About</dt><dd className="font-semibold">{app.about}</dd>
         </dl>
       </div>
-      <NextSteps />
+      <NextSteps plansOn={plansOn} />
     </div>
   );
 }
 
-function NextSteps({ children }) {
+function NextSteps({ plansOn, children }) {
+  const steps = [['Our team reviews your shop', '1 to 2 days'], ...(plansOn ? [['You pay the plan fee', 'after approval']] : []), ['You list products', 'after approval']];
   return (
     <aside className="box">
       <h2 className="box-title">What happens next</h2>
       <ul>
-        {[['Our team reviews your shop', '1 to 2 days'], ['You list products', 'after approval']].map(([a, b]) => (
+        {steps.map(([a, b]) => (
           <li key={a} className="flex justify-between gap-2.5 border-b border-line py-[9px] text-[14.5px]">
             {a}<span className="font-semibold text-mute">{b}</span>
           </li>
@@ -89,8 +91,9 @@ function NextSteps({ children }) {
   );
 }
 
-function ApplyForm({ categories, previous, onDone }) {
+function ApplyForm({ categories, plans, previous, onDone }) {
   const [f, setF] = useState(() => (previous ? pick(previous) : EMPTY));
+  const [plan, setPlan] = useState(plans[0]?.id ?? null);
   const [logo, setLogo] = useState(null);
   const [doc, setDoc] = useState(null);
   const [err, setErr] = useState(null);
@@ -105,6 +108,7 @@ function ApplyForm({ categories, previous, onDone }) {
     Object.entries(f).forEach(([k, v]) => form.append(k, v));
     if (logo) form.append('logo', logo);
     if (doc) form.append('registration_doc', doc);
+    if (plans.length && plan) form.append('plan', plan);
     try {
       onDone(await api('/vendors/apply/', { method: 'POST', form }));
     } catch (error) {
@@ -139,8 +143,16 @@ function ApplyForm({ categories, previous, onDone }) {
           <DropZone label="Upload logo" hint="PNG or JPG, square" accept=".png,.jpg,.jpeg" file={logo} onChange={setLogo} error={err?.field('logo')} />
           <DropZone label="Upload registration document" hint="PDF or photo, up to 5 MB" accept=".pdf,.png,.jpg,.jpeg" file={doc} onChange={setDoc} error={err?.field('registration_doc')} required />
         </div>
+        {plans.length > 0 && (
+          <section aria-labelledby="plan-title" className="mt-8">
+            <h2 id="plan-title" className="section-title">Choose a plan</h2>
+            <PlanPicker plans={plans} value={plan} onChange={setPlan} legend="Seller plan" />
+            {err?.field('plan') && <p role="alert" className="mt-2 text-[13.5px] font-semibold text-bad">{err.field('plan')}</p>}
+            <p className="mt-2 text-[13px] text-mute">You pay the plan fee after approval. Nothing is charged now.</p>
+          </section>
+        )}
       </div>
-      <NextSteps>
+      <NextSteps plansOn={plans.length > 0}>
         <button type="submit" form="apply" className="btn btn-solid btn-full mt-[18px]" disabled={busy}>
           {busy ? 'Sending…' : 'Submit for approval'}
         </button>

@@ -25,8 +25,8 @@ from .models import Payment
 
 
 def back_to(payment, result):
-    """Send the browser to C7 (an order) or C8 (Plus) with ?payment=paid|failed|pending."""
-    page = f"orders/{payment.checkout.number}" if payment.checkout_id else "plus"
+    """Send the browser to C7 (an order), C8 (Plus) or the vendor plan page with ?payment=paid|failed|pending."""
+    page = f"orders/{payment.checkout.number}" if payment.checkout_id else "plus" if payment.plus_purchase_id else "vendor/plan"
     return redirect(f"{settings.FRONTEND_URL.rstrip('/')}/{page}?payment={result}")
 
 
@@ -61,7 +61,7 @@ class InitiateView(APIView):
 
 def khalti_callback(request):
     """The ?status= Khalti puts in the URL is ignored: the lookup API decides."""
-    payment = Payment.objects.select_related("checkout", "plus_purchase").filter(pidx=request.GET.get("pidx", ""), provider="khalti").first()
+    payment = Payment.objects.select_related("checkout", "plus_purchase", "vendor_purchase").filter(pidx=request.GET.get("pidx", ""), provider="khalti").first()
     if not payment:
         return back_to_account()
     try:
@@ -81,7 +81,7 @@ def esewa_callback(request):
 
 def esewa_failed(request, ref):
     """eSewa sends cancels and failures here. Ask eSewa once; if it cannot answer, the attempt failed."""
-    payment = get_object_or_404(Payment.objects.select_related("checkout", "plus_purchase"), ref=ref, provider="esewa")
+    payment = get_object_or_404(Payment.objects.select_related("checkout", "plus_purchase", "vendor_purchase"), ref=ref, provider="esewa")
     try:
         payment = services.refresh(payment)
     except gw.GatewayError:

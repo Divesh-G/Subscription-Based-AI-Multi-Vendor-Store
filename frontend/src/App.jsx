@@ -25,6 +25,7 @@ import Matches from './pages/admin/Matches.jsx';
 import Flags from './pages/admin/Flags.jsx';
 import Overview from './pages/admin/Overview.jsx';
 import TrustScore from './pages/vendor/TrustScore.jsx';
+import VendorPlan from './pages/vendor/Plan.jsx';
 
 const customer = (page) => <RequireRole role="customer">{page}</RequireRole>;
 const vendor = (page) => <RequireRole role="vendor" activeShop>{page}</RequireRole>;
@@ -56,6 +57,7 @@ export default function App() {
           <Route path="/vendor/products/:id/edit" element={vendor(<ProductForm />)} />
           <Route path="/vendor/orders" element={vendor(<Orders />)} />
           <Route path="/vendor/trust-score" element={vendor(<TrustScore />)} />
+          <Route path="/vendor/plan" element={vendor(<VendorPlan />)} />
 
           <Route path="/admin" element={admin(<Overview />)} />
           <Route path="/admin/vendors" element={admin(<Vendors />)} />

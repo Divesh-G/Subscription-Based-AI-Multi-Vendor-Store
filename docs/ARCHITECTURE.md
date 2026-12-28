@@ -42,7 +42,7 @@ sbmvs/
 - `User(id, email, phone, password, role[admin|vendor|customer], name, is_active)`
 - `Address(user, label, province, district, municipality, ward, landmark, is_default)`
 - `Vendor(user, shop_name, slug, about, pan_no, logo, status[pending|active|rejected|suspended], approved_at, reject_reason)`
-- `VendorPlan(name, period[month|year], price, listing_limit, active)` and `VendorSubscription(vendor, plan, starts_at, ends_at, status)` (optional)
+- Optional, behind `VENDOR_PLANS_ENABLED`: `VendorPlan(code, name, price, period_days, listing_limit, is_active)`, `VendorSubscription(vendor, plan, status[pending|active|expired], current_period_end)`, `VendorPlanPurchase(number VP-1xxxx, vendor, plan, amount, period_days, status)`; `Payment.vendor_purchase` is the third thing a payment can be for. Paying uses the Plus rule `new_end = max(now, end) + period_days`.
 - `Category(parent, name, slug)`; `SpecTemplate(category, fields JSONB)` where fields = list of `{key,label,type[text|number|variant],required,match_weight,use_in_compare,unit}`
 - `Product(vendor, category, title, slug, description, price, mrp, stock, specs JSONB, group FK null, status[draft|active|flagged], created_at)`
 - `ProductGroup(id, canonical_title, category)`; products in a group are the same item sold by different vendors. `Variant` rows (colour, size) hang off a product.
@@ -70,7 +70,7 @@ Classify: `POST vendor/classify/` with `{title, description, category, price, pr
 Cart/Orders: `GET/POST/PATCH/DELETE cart/`, `POST checkout/`, `GET orders/`, `GET orders/:number/`, `POST orders/:number/cancel/`
 Payments: `GET payments/methods/`, `POST payments/khalti/initiate/`, `GET payments/khalti/callback/`, `POST payments/esewa/initiate/`, `GET payments/esewa/callback/`, `GET payments/esewa/failed/:ref/` (initiate takes `{number}` of an already placed checkout)
 Plus: `GET plus/plans/`, `POST plus/start-trial/`, `POST plus/subscribe/` (`{plan, provider}`), `POST plus/cancel/`, `GET plus/me/`. Coupons in the bag: `POST/DELETE cart/coupon/`
-Vendor: `POST vendors/apply/`, `GET vendor/summary/`, `GET/POST vendor/products/`, `PATCH vendor/products/:id/`, `GET vendor/orders/?status=`, `PATCH vendor/orders/:id/status/`, `GET vendor/trust-score/` (score, parts, 12-week trend, tips), `GET vendor-plans/`
+Vendor: `POST vendors/apply/`, `GET vendor/summary/`, `GET/POST vendor/products/`, `PATCH vendor/products/:id/`, `GET vendor/orders/?status=`, `PATCH vendor/orders/:id/status/`, `GET vendor/trust-score/` (score, parts, 12-week trend, tips), optional: `GET vendor-plans/`, `GET vendor/plan/`, `POST vendor/plan/pay/`
 Admin: `GET admin/summary/`, `GET admin/vendors/?status=`, `POST admin/vendors/:id/approve|reject/`, `GET admin/matches/?status=borderline`, `POST admin/matches/:id/confirm|split/`, `GET/PATCH admin/plus-plans/`, `GET/PATCH admin/vendor-plans/`, `GET/POST admin/coupons/`, `GET/PATCH admin/coupons/:id/`, `PATCH admin/plus-plans/:id/`, `GET/PUT admin/categories/:id/spec-template/`, `GET admin/algorithm-results/`, `POST admin/algorithm-results/run/`, `GET admin/flags/?status=`, `POST admin/flags/:product_id/approve|send-back/`
 
 ## Permissions
